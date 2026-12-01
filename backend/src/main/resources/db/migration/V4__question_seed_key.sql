@@ -1,0 +1,1 @@
+ALTER TABLE questions ADD COLUMN seed_key TEXT UNIQUE;
