@@ -1,0 +1,17 @@
+{
+  "type": "CODING",
+  "topic": "Arrays",
+  "band": 1,
+  "title": "Sum of array",
+  "statement": "The first line contains an integer n (1 <= n <= 100000). The second line contains n space-separated integers, each between -1000000000 and 1000000000 inclusive. Print their sum as a single integer.",
+  "timeLimitSec": 600,
+  "tests": [
+    { "stdin": "4\n3 1 4 2\n", "expected": "10\n", "sample": true },
+    { "stdin": "3\n-5 2 1\n", "expected": "-2\n", "sample": true },
+    { "stdin": "1\n0\n", "expected": "0\n", "sample": false },
+    { "stdin": "1\n-1000000000\n", "expected": "-1000000000\n", "sample": false },
+    { "stdin": "4\n8 -8 8 -8\n", "expected": "0\n", "sample": false },
+    { "stdin": "3\n1000000000 1000000000 1000000000\n", "expected": "3000000000\n", "sample": false },
+    { "stdin": "3\n-1000000000 -1000000000 -1000000000\n", "expected": "-3000000000\n", "sample": false }
+  ]
+}
