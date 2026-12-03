@@ -1,0 +1,144 @@
+package com.devready.backend.assessment;
+
+import com.devready.backend.judge.Judge0Client;
+import java.net.URI;
+import java.net.http.*;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"GEMINI_API_KEY=","JUDGE0_URL="})
+class AssessmentFlowTest {
+    @LocalServerPort int port;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate db;
+    @MockitoBean Judge0Client judge;
+    private final HttpClient http=HttpClient.newHttpClient();
+    private String token;
+    private final java.util.List<String> emails=new java.util.ArrayList<>();
+    @org.junit.jupiter.api.AfterEach void cleanAccounts() {
+        for(String email:emails) {
+            db.update("DELETE FROM sessions WHERE user_id=(SELECT id FROM users WHERE email=?)",email);
+            db.update("DELETE FROM users WHERE email=?",email);
+        }
+    }
+    private JsonNode request(String path,Object body,int status) throws Exception {
+        var req=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/"+path));
+        if(token!=null) req.header("Authorization","Bearer "+token);
+        if(body!=null) req.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
+        var response=http.send(req.build(),HttpResponse.BodyHandlers.ofString());
+        assertEquals(status,response.statusCode(),response.body());
+        return response.body().isBlank()?json.createObjectNode():json.readTree(response.body());
+    }
+    private void register() throws Exception {
+        String email=UUID.randomUUID()+"@example.org";
+        emails.add(email);
+        token=request("auth/register",Map.of("email",email,"password","testpass123","fullName","Assessment test"),201).get("token").asString();
+    }
+    @Test void aptitudeRoundAndReport() throws Exception {
+        register();
+        String path="sessions/"+request("sessions",Map.of("type","APTITUDE"),200).get("id").asLong();
+        for(int i=1;i<=20;i++) {
+            var page=request(path+"/next",null,200);
+            var q=page.get("question");
+            assertFalse(q.has("correct_option"));
+            assertEquals(i,page.get("number").asInt());
+            assertEquals(i<=6?"BURST":"LIVE",page.get("phase").asString());
+            if(i==1) {
+                var restored=request(path+"/next",null,200);
+                assertEquals(q,restored.get("question"));assertEquals(page.get("deadline"),restored.get("deadline"));
+                String owner=token;register();request(path+"/next",null,404);token=owner;
+            }
+            var answer=Map.of("questionId",q.get("id").asLong(),"option",0);
+            request(path+"/answers",answer,200);
+            request(path+"/answers",answer,409);
+        }
+        assertEquals("COMPLETED",request(path+"/next",null,200).get("status").asString());
+        var report=request(path+"/report",null,200);
+        assertEquals("TEMPLATE",report.get("generated_by").asString());
+        assertTrue(report.get("events").size()>=20);
+        var abilities=request("abilities",null,200);
+        request(path+"/finish",Map.of(),200);
+        assertEquals(abilities,request("abilities",null,200));
+    }
+    @Test void codingSamplesAndHiddenCasesAreSeparated() throws Exception {
+        register();
+        String path="sessions/"+request("sessions",Map.of("type","CODING"),200).get("id").asLong();
+        var q=request(path+"/next",null,200).get("question");
+        long id=q.get("id").asLong();
+        assertEquals(2,q.get("samples").size());
+        var answer=Map.of("questionId",id,"source","print(0)","language","python");
+        when(judge.evaluate(anyString(),anyString(),anyList())).thenThrow(new com.devready.backend.common.ApiException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"offline"));
+        request(path+"/answers",answer,503);
+        assertEquals(q,request(path+"/next",null,200).get("question"));
+        doAnswer(inv->{int n=((java.util.List<?>)inv.getArgument(2)).size();return new Judge0Client.Result(n,n,3,"Accepted");})
+                .when(judge).evaluate(anyString(),anyString(),anyList());
+        long session=Long.parseLong(path.substring(9));
+        assertEquals(2,request("code/run",Map.of("sessionId",session,"questionId",id,"source","print(0)","language","python"),200).get("total").asInt());
+        for(int i=0;i<6;i++) {
+            var question=request(path+"/next",null,200).get("question");
+            var result=request(path+"/answers",Map.of("questionId",question.get("id").asLong(),"source","print(0)","language","python"),200);
+            assertTrue(result.get("total").asInt()>=5);
+        }
+        assertTrue(request(path+"/report",null,200).get("topics").size()>0);
+    }
+    @Test void cachedExternalRatingShortensCodingCalibrationAndDisconnectRestoresColdStart() throws Exception {
+        register();
+        long user=db.queryForObject("SELECT id FROM users WHERE email=?",Long.class,emails.getFirst());
+        long account=db.queryForObject("INSERT INTO external_accounts(user_id,provider,handle) VALUES(?,'CODEFORCES','fixture') RETURNING id",Long.class,user);
+        db.update("INSERT INTO profile_snapshots(external_account_id,status,payload) VALUES(?,'OK','{\"seed\":2.3,\"rating\":1500}'::jsonb)",account);
+        String path="sessions/"+request("sessions",Map.of("type","CODING"),200).get("id").asLong();
+        doAnswer(inv->{int n=((java.util.List<?>)inv.getArgument(2)).size();return new Judge0Client.Result(n,n,3,"Accepted");})
+                .when(judge).evaluate(anyString(),anyString(),anyList());
+        for(int band:new int[]{1,3}) {
+            var page=request(path+"/next",null,200);
+            assertEquals(band,page.at("/question/band").asInt());
+            request(path+"/answers",Map.of("questionId",page.at("/question/id").asLong(),"language","java","source","example"),200);
+        }
+        assertEquals("LIVE",request(path+"/next",null,200).get("phase").asString());
+        var del=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/profiles/CODEFORCES"))
+                .DELETE().header("Authorization","Bearer "+token).build();
+        assertEquals(200,http.send(del,HttpResponse.BodyHandlers.ofString()).statusCode());
+        long next=request("sessions",Map.of("type","CODING"),200).get("id").asLong();
+        assertEquals("BURST",db.queryForObject("SELECT seed_source FROM sessions WHERE id=?",String.class,next));
+    }
+    @Test void selfReportRetainsFullBurstAndFlagsStaySeparate() throws Exception {
+        register();
+        request("profiles/self-report",Map.of("handle","Advanced"),200);
+        long id=request("sessions",Map.of("type","APTITUDE"),200).get("id").asLong();
+        assertEquals("SELF",db.queryForObject("SELECT seed_source FROM sessions WHERE id=?",String.class,id));
+        String path="sessions/"+id;
+        for(int n=0;n<3;n++) request(path+"/events",Map.of("type","TAB_SWITCH","length",0),200);
+        for(int n=0;n<6;n++) {
+            var page=request(path+"/next",null,200);
+            assertEquals("BURST",page.get("phase").asString());
+            request(path+"/answers",Map.of("questionId",page.at("/question/id").asLong(),"option",1),200);
+        }
+        assertEquals("LIVE",request(path+"/next",null,200).get("phase").asString());
+        request(path+"/finish",Map.of(),200);
+        var report=request(path+"/report",null,200);
+        var counts=new java.util.HashMap<String,Integer>();
+        for(var event:report.get("integrity")) {
+            if("TAB_SWITCH".equals(event.get("type").asString())) counts.put(event.get("severity").asString(),event.get("count").asInt());
+        }
+        assertEquals(Map.of("INFO",2,"REVIEW",1),counts);
+    }
+    @Test void expiredSessionRejectsAnswersAndProducesReport() throws Exception {
+        register();
+        long id=request("sessions",Map.of("type","APTITUDE"),200).get("id").asLong();
+        var page=request("sessions/"+id+"/next",null,200);
+        db.update("UPDATE sessions SET deadline_at=now()-interval '1 second' WHERE id=?",id);
+        request("sessions/"+id+"/answers",Map.of("questionId",page.at("/question/id").asLong(),"option",0),409);
+        assertEquals("EXPIRED",request("sessions/"+id+"/next",null,200).get("status").asString());
+        assertEquals(0,request("sessions/"+id+"/report",null,200).get("topics").size());
+    }
+}

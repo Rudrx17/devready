@@ -1,43 +1,32 @@
 package com.devready.backend.assessment;
 
-import com.devready.backend.common.Stub;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/sessions")
 public class SessionController {
-
-    // TODO Month 2-3: body {type: CODING|APTITUDE}; set seed, burst plan and deadline
-    @PostMapping
-    public void start() {
-        throw Stub.todo("Month 2-3");
+    private final SessionService sessions;
+    public SessionController(SessionService sessions) { this.sessions = sessions; }
+    public record Start(String type) {}
+    public record Answer(long questionId, Integer option, String language, String source) {}
+    @PostMapping public Object start(@AuthenticationPrincipal Jwt jwt, @RequestBody Start body) {
+        return sessions.start(Long.parseLong(jwt.getSubject()), body.type());
     }
-
-    // TODO Month 2-3: serve the next question (no answers or hidden tests)
-    @GetMapping("/{id}/next")
-    public void next(@PathVariable Long id) {
-        throw Stub.todo("Month 2-3");
+    @GetMapping public Object list(@AuthenticationPrincipal Jwt jwt) {
+        return sessions.history(Long.parseLong(jwt.getSubject()));
     }
-
-    // TODO Month 2-3: evaluate, record submission and score event, adapt difficulty
-    @PostMapping("/{id}/answers")
-    public void answer(@PathVariable Long id) {
-        throw Stub.todo("Month 2-3");
+    @GetMapping("/{id}/next") public Object next(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return sessions.next(Long.parseLong(jwt.getSubject()), id);
     }
-
-    // TODO Month 4: end session, update abilities, build the report
-    @PostMapping("/{id}/finish")
-    public void finish(@PathVariable Long id) {
-        throw Stub.todo("Month 4");
+    @PostMapping("/{id}/answers") public Object answer(@AuthenticationPrincipal Jwt jwt, @PathVariable long id, @RequestBody Answer body) {
+        return sessions.evaluate(Long.parseLong(jwt.getSubject()), id, body, false);
     }
-
-    // TODO Month 4: weak topics, next steps, per-topic breakdown, integrity summary
-    @GetMapping("/{id}/report")
-    public void report(@PathVariable Long id) {
-        throw Stub.todo("Month 4");
+    @PostMapping("/{id}/finish") public Object finish(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return sessions.finish(Long.parseLong(jwt.getSubject()), id);
+    }
+    @GetMapping("/{id}/report") public Object report(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return sessions.report(Long.parseLong(jwt.getSubject()), id);
     }
 }

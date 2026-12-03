@@ -1,57 +1,31 @@
 package com.devready.backend.profile;
 
-import com.devready.backend.common.Stub;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import java.net.URI;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/profiles")
 public class ProfileController {
-
-    // TODO Month 6: start the GitHub OAuth flow (public data only, do not persist the token)
-    @PostMapping("/github/connect")
-    public void githubConnect() {
-        throw Stub.todo("Month 6");
+    private final ProfileService service;
+    public ProfileController(ProfileService service) { this.service=service; }
+    public record Handle(String handle) {}
+    @GetMapping("/summary") public Object summary(@AuthenticationPrincipal Jwt jwt) { return service.summary(Long.parseLong(jwt.getSubject())); }
+    @PostMapping("/self-report") public void self(@AuthenticationPrincipal Jwt jwt,@RequestBody Handle body) { service.self(Long.parseLong(jwt.getSubject()),body.handle()); }
+    @DeleteMapping("/{provider}") public void disconnect(@AuthenticationPrincipal Jwt jwt,@PathVariable String provider) { service.remove(Long.parseLong(jwt.getSubject()),provider); }
+    @PostMapping("/github/connect") public Object github(@AuthenticationPrincipal Jwt jwt) {
+        return Map.of("url",service.authorize(Long.parseLong(jwt.getSubject())));
     }
-
-    // TODO Month 6: OAuth redirect target. GitHub calls this without our JWT, so the callback
-    // will need its own handling (for example a signed state parameter) when it is built.
-    @GetMapping("/github/callback")
-    public void githubCallback() {
-        throw Stub.todo("Month 6");
+    @GetMapping("/github/callback") public ResponseEntity<Void> callback(@RequestParam String state,@RequestParam String code) {
+        return ResponseEntity.status(303).location(URI.create(service.callback(state,code))).build();
     }
-
-    // TODO Month 6: connect by public handle, cached sync, behind LEETCODE_ENABLED
-    @PostMapping("/leetcode")
-    public void leetcode() {
-        throw Stub.todo("Month 6");
+    @PostMapping("/leetcode") public void leetcode(@AuthenticationPrincipal Jwt jwt,@RequestBody Handle body) {
+        service.leetcode(Long.parseLong(jwt.getSubject()),body.handle());
     }
-
-    // TODO Month 8 (optional): official Codeforces API
-    @PostMapping("/codeforces")
-    public void codeforces() {
-        throw Stub.todo("Month 8");
-    }
-
-    // TODO Month 6: self-reported level when no profile is available
-    @PostMapping("/self-report")
-    public void selfReport() {
-        throw Stub.todo("Month 6");
-    }
-
-    // TODO Month 6: dashboard data from connected accounts
-    @GetMapping("/summary")
-    public void summary() {
-        throw Stub.todo("Month 6");
-    }
-
-    // TODO Month 6: disconnect and delete synced data
-    @DeleteMapping("/{provider}")
-    public void disconnect(@PathVariable String provider) {
-        throw Stub.todo("Month 6");
+    @PostMapping("/codeforces") public void codeforces(@AuthenticationPrincipal Jwt jwt,@RequestBody Handle body) {
+        service.codeforces(Long.parseLong(jwt.getSubject()),body.handle());
     }
 }
