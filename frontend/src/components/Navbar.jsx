@@ -77,10 +77,10 @@ export const Navbar = () => {
 
                 <div className="hidden sm:flex flex-col text-right">
                   <span className="text-sm font-bold text-white tracking-tight">
-                    {user.fullName || 'Ankita Utture'}
+                    {user.fullName || user.email}
                   </span>
                   <span className="text-[11px] font-medium text-blue-400">
-                    {user.yearOfStudy ? `Year ${user.yearOfStudy} CSE` : 'Year 4 CSE'}
+                    {user.yearOfStudy ? `Year ${user.yearOfStudy}` : 'Student'}
                   </span>
                 </div>
 

@@ -17,11 +17,13 @@ public class AuthService {
     private final UserRepository users;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final org.springframework.jdbc.core.JdbcTemplate db;
 
-    public AuthService(UserRepository users, PasswordEncoder encoder, JwtService jwt) {
+    public AuthService(UserRepository users, PasswordEncoder encoder, JwtService jwt, org.springframework.jdbc.core.JdbcTemplate db) {
         this.users = users;
         this.encoder = encoder;
         this.jwt = jwt;
+        this.db = db;
     }
 
     @Transactional
@@ -41,11 +43,15 @@ public class AuthService {
         return tokenFor(user);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse login(LoginRequest req) {
         User user = users.findByEmail(normalise(req.email()))
                 .filter(u -> encoder.matches(req.password(), u.getPasswordHash()))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+        db.update("""
+                INSERT INTO anticheat_events(session_id,type,severity)
+                SELECT id,'SECOND_LOGIN','INFO' FROM sessions WHERE user_id=? AND status='IN_PROGRESS' AND deadline_at>now()
+                """,user.getId());
         return tokenFor(user);
     }
 
