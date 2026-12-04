@@ -36,3 +36,8 @@
 .rw-sample pre {overflow:auto;font-size:14px;margin-top:5px}
 @media(max-width:800px){.rw-grid {grid-template-columns:minmax(0,1fr)}}
 @media(max-width:540px){.rw-header {padding:16px;gap:12px;justify-content:space-between}.rw-progress {flex-basis:100%}.rw-actions .dr-button {flex:1}}
+
+.rw-output {margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:10px}
+.rw-output h3 {font-weight:700}
+.rw-output dt {margin-top:10px;color:var(--muted);font-size:13px}
+.rw-output pre {margin-top:3px;padding:8px;background:#f4f3f7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:12rem;overflow:auto}

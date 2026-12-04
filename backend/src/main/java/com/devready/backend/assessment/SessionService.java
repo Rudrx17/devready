@@ -108,7 +108,7 @@ public class SessionService {
         if (s.coding()) {
             var cases=db.query("SELECT stdin,expected_output FROM test_cases WHERE question_id=? AND is_sample=? ORDER BY id",
                     (r,n)->new Judge0Client.Case(r.getString(1),r.getString(2)),body.questionId(),sample);
-            result=judge.evaluate(body.language(),body.source(),cases);
+            result=judge.evaluate(body.language(),body.source(),cases,sample);
         } else {
             if (sample || body.option()==null || body.option()<0 || body.option()>=(int)q.get("choices"))
                 throw new ApiException(BAD_REQUEST,"Select an available option.");

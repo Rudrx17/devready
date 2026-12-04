@@ -132,12 +132,12 @@ class AssessmentFlowTest {
         long id=q.get("id").asLong();
         assertEquals(2,q.get("samples").size());
         var answer=Map.of("questionId",id,"source","print(0)","language","python");
-        when(judge.evaluate(anyString(),anyString(),anyList())).thenThrow(new com.devready.backend.common.ApiException(
+        when(judge.evaluate(anyString(),anyString(),anyList(),anyBoolean())).thenThrow(new com.devready.backend.common.ApiException(
                 org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"offline"));
         request(path+"/answers",answer,503);
         assertEquals(q,request(path+"/next",null,200).get("question"));
         doAnswer(inv->{int n=((java.util.List<?>)inv.getArgument(2)).size();return new Judge0Client.Result(n,n,3,"Accepted");})
-                .when(judge).evaluate(anyString(),anyString(),anyList());
+                .when(judge).evaluate(anyString(),anyString(),anyList(),anyBoolean());
         long session=Long.parseLong(path.substring(9));
         assertEquals(2,request("code/run",Map.of("sessionId",session,"questionId",id,"source","print(0)","language","python"),200).get("total").asInt());
         for(int i=0;i<6;i++) {
@@ -154,7 +154,7 @@ class AssessmentFlowTest {
         db.update("INSERT INTO profile_snapshots(external_account_id,status,payload) VALUES(?,'OK','{\"seed\":2.3,\"rating\":1500}'::jsonb)",account);
         String path="sessions/"+request("sessions",Map.of("type","CODING"),200).get("id").asLong();
         doAnswer(inv->{int n=((java.util.List<?>)inv.getArgument(2)).size();return new Judge0Client.Result(n,n,3,"Accepted");})
-                .when(judge).evaluate(anyString(),anyString(),anyList());
+                .when(judge).evaluate(anyString(),anyString(),anyList(),anyBoolean());
         for(int band:new int[]{1,3}) {
             var page=request(path+"/next",null,200);
             assertEquals(band,page.at("/question/band").asInt());

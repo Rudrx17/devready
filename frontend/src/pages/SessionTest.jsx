@@ -11,13 +11,14 @@ export function SessionTest() {
   const {id}=useParams(), navigate=useNavigate();
   const [round,setRound]=useState(null),[option,setOption]=useState(null),[language,setLanguage]=useState('python');
   const [source,setSource]=useState(''),[notice,setNotice]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const [sampleOutputs,setSampleOutputs]=useState([]);
   const [remaining,setRemaining]=useState(0);
   const busyRef=useRef(false);
   const path='/sessions/'+id;
   const load=useCallback(async()=>{
     const {data}=await api.get(path+'/next');
     if(data.status!=='IN_PROGRESS') { navigate('/session/'+id+'/report',{replace:true}); return; }
-    data.receivedAt=Date.now(); setRound(data); setOption(null); setError('');
+    data.receivedAt=Date.now(); setRound(data); setSampleOutputs([]); setOption(null); setError('');
   },[path,id,navigate]);
   useEffect(()=>{ load().catch(e=>setError(message(e))); },[load]);
   const q=round?.question;
@@ -44,13 +45,14 @@ export function SessionTest() {
   },[round,path]);
   async function act(action) {
     if(busyRef.current) return;
-    busyRef.current=true;setBusy(true);setError('');
+    busyRef.current=true;setBusy(true);setError('');setSampleOutputs([]);setNotice('');
     try {
       if(action==='finish') {
         await api.post(path+'/finish');navigate('/session/'+id+'/report');return;
       }
       const payload={sessionId:Number(id),questionId:q.id,...(round.type==='CODING'?{language,source}:{option})};
       const {data}=await api.post(action==='run'?'/code/run':path+'/answers',payload);
+      if(action==='run') setSampleOutputs(data.samples ?? []);
       setNotice(data.description+' · '+data.passed+' / '+data.total+(action==='run'?' samples':' checks'));
       if(action==='answer') { sessionStorage.removeItem(draftKey); await load(); }
     } catch(e){setError(message(e));} finally{busyRef.current=false;setBusy(false);}
@@ -84,7 +86,7 @@ export function SessionTest() {
         <section className="rw-answer" aria-label={coding?'Solution editor':'Answer choices'}>
           {coding ? <>
             <div className="rw-editor-head"><h2>Your solution</h2><label>Language
-              <select className={field} disabled={busy} value={language} onChange={e=>setLanguage(e.target.value)}>
+              <select className={field} disabled={busy} value={language} onChange={e=>{setLanguage(e.target.value);setSampleOutputs([]);setNotice('');}}>
                 {Object.entries({python:'Python',java:'Java',cpp:'C++'}).map(([value,name])=><option key={value} value={value}>{name}</option>)}
               </select></label></div>
             <Suspense fallback={<p>Loading editor…</p>}><Editor height="320px" language={language} theme="vs-dark" value={source}
@@ -100,6 +102,14 @@ export function SessionTest() {
             <button className={button} disabled={busy || !remaining || (!coding && option===null)} onClick={()=>act('answer')}>Submit answer <ArrowRight size={16}/></button>
           </div>
           <p className="rw-status" role="status">{busy?'Processing…':notice}</p>
+          {sampleOutputs.map((sample,i)=><section className="rw-output" key={i}>
+            <h3>Sample {i+1} · {sample.verdict}</h3>
+            <dl><dt>Your output</dt><dd><pre>{sample.stdout || '(no output)'}</pre></dd>
+              <dt>Expected output</dt><dd><pre>{q.samples[i]?.expected_output || '(empty)'}</pre></dd>
+              {sample.stderr && <><dt>Standard error</dt><dd><pre>{sample.stderr}</pre></dd></>}
+              {sample.compilerOutput && <><dt>Compiler output</dt><dd><pre>{sample.compilerOutput}</pre></dd></>}
+            </dl>
+          </section>)}
         </section>
       </div>
     </>}
