@@ -1,0 +1,23 @@
+.pf-progress {padding:clamp(20px,3vw,34px);background:#f2eff8;border:1px solid #d8d1e6;border-radius:18px}
+.pf-progress header {display:flex;align-items:start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.pf-progress h2 {font-size:clamp(24px,3vw,34px);font-weight:750;letter-spacing:-.045em}
+.pf-progress header p,.pf-empty p {color:#575066;max-width:58ch;line-height:1.5}
+.pf-progress header label {font-size:13px;color:#514a60}
+.pf-progress select {display:block;margin-top:4px;padding:7px 12px;background:white;border:1px solid #c8bfd7;border-radius:8px;color:var(--ink)}
+.pf-topic {display:grid;grid-template-columns:minmax(110px,1fr) minmax(60px,2fr) auto;align-items:center;gap:18px;border-top:1px solid #ddd6e9;padding:12px 0}
+.pf-topic small,.pf-account small {display:block;color:var(--muted);font-size:13px}
+.pf-topic>span {font-variant-numeric:tabular-nums;font-size:14px}
+.pf-topic meter {width:100%;height:9px;appearance:none;border:0;background:#ddd6e8;border-radius:6px}
+.pf-topic meter::-webkit-meter-bar {background:#ddd6e8;border:0;border-radius:6px;height:9px}
+.pf-topic meter::-webkit-meter-optimum-value {background:#7961ad;border-radius:6px}
+.pf-topic meter::-moz-meter-bar {background:#7961ad;border-radius:6px}
+.pf-empty,.pf-account {background:white;border:1px solid var(--line);padding:16px;border-radius:12px}
+.pf-empty a,.pf-account button {margin-top:8px}
+.pf-settings {display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}
+.pf-stack {display:grid;gap:16px;min-width:0}
+.pf-buttons {display:flex;gap:8px;flex-wrap:wrap}
+.pf-account {background:#f7f6fa;overflow-wrap:anywhere}
+.pf-account>span {margin-left:10px}
+.pf-account p:empty {display:none}
+.pf-notice {background:#e4f0e7;color:#24503a;border-radius:10px;padding:10px 16px}
+@media(max-width:700px){.pf-settings {grid-template-columns:minmax(0,1fr)}.pf-topic {gap:8px;grid-template-columns:minmax(0,1fr) minmax(40px,.8fr) auto}.pf-topic strong {overflow-wrap:anywhere}}
