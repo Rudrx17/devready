@@ -65,6 +65,19 @@ class AssessmentFlowTest {
         var report=request(path+"/report",null,200);
         assertEquals("TEMPLATE",report.get("generated_by").asString());
         assertTrue(report.get("events").size()>=20);
+        var answers=report.get("answers");
+        assertEquals(20,answers.size());
+        int correct=0;
+        for(int i=0;i<answers.size();i++) {
+            var a=answers.get(i);
+            assertEquals(i+1,a.get("seq").asInt());
+            if(a.get("is_correct").asBoolean()) correct++;
+            if(i>0) assertEquals(answers.get(i-1).get("level_after"),a.get("level_before"));
+        }
+        assertEquals(report.at("/session/level"),answers.get(19).get("level_after"));
+        var history=request("sessions",null,200).get(0);
+        assertEquals(20,history.get("answered").asInt());
+        assertEquals(correct,history.get("correct").asInt());
         var abilities=request("abilities",null,200);
         request(path+"/finish",Map.of(),200);
         assertEquals(abilities,request("abilities",null,200));

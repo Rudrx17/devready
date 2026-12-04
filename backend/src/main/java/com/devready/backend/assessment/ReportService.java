@@ -72,6 +72,17 @@ public class ReportService {
     public Object read(long id) {
         var report=db.queryForMap("SELECT weak_topics::text,strong_topics::text,behaviours::text,next_steps,generated_by FROM feedback_reports WHERE session_id=?",id);
         for(String key:List.of("weak_topics","strong_topics","behaviours")) report.put(key,json.readValue((String)report.get(key),String[].class));
+        report.put("session",db.queryForMap("SELECT type,status,started_at,ended_at,phase,level FROM sessions WHERE id=?",id));
+        report.put("answers",db.queryForList("""
+                SELECT sq.seq,sq.phase,sq.level_before,
+                       lead(sq.level_before,1,ss.level) OVER (ORDER BY sq.seq) AS level_after,
+                       t.name AS topic,q.title,q.statement,q.options->>(a.selected_option::int) AS chosen_option,
+                       q.band,a.is_correct,a.time_taken_ms,a.run_count,
+                       a.compile_errors,a.tle_count,a.first_run_ms,a.passed_tests,a.total_tests,a.judge_status
+                FROM session_questions sq JOIN submissions a ON a.session_question_id=sq.id
+                JOIN sessions ss ON sq.session_id=ss.id JOIN questions q ON sq.question_id=q.id
+                JOIN topics t ON t.id=q.topic_id WHERE sq.session_id=? ORDER BY sq.seq
+                """,id));
         report.put("topics",topics(id));
         report.put("events",db.queryForList("SELECT t.name,e.value,e.note,e.source_type FROM score_events e LEFT JOIN topics t ON t.id=e.topic_id WHERE session_id=? ORDER BY e.id",id));
         report.put("integrity",db.queryForList("SELECT type,severity,count(*) AS count FROM anticheat_events WHERE session_id=? GROUP BY type,severity ORDER BY type,severity",id));

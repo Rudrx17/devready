@@ -3,6 +3,8 @@ import { ArrowUpRight, ArrowRight, History, Code2, Shapes, Timer, ListChecks } f
 import { Layout, ErrorText, useData } from '../components/RoundLayout';
 import { SignalArt } from '../components/SignalArt';
 
+import { PracticeTrends } from '../components/PracticeTrends';
+
 export function Dashboard() {
   const {data:sessions,error}=useData('/sessions');
   const active=sessions?.find(s=>s.status==='IN_PROGRESS' && Date.parse(s.deadline_at)>Date.now());
@@ -16,6 +18,7 @@ export function Dashboard() {
     {[['coding','Coding','6 problems','90 min',Code2],['aptitude','Aptitude','20 questions','30 min',Shapes]].map(([slug,name,count,time,Icon])=>
       <Link className={'dr-track '+slug} key={slug} to={'/session/new?track='+slug}>
         <span className="dr-track-icon"><Icon size={26}/></span><div><h3>{name}</h3><small><ListChecks size={14}/>{count}<Timer size={14}/>{time}</small></div><ArrowRight size={20}/></Link>)}</div>
+    {sessions && <PracticeTrends sessions={sessions}/>}
     <div className="dr-history"><h2 className="dr-section-title">Session history</h2><ErrorText>{error}</ErrorText>
     {!sessions && !error && <p role="status">Loading sessions…</p>}
     {sessions?.length===0 && <div className="dr-empty"><History/><div><strong>Your practice history starts here</strong><p>Completed rounds and their reports will appear here.</p></div></div>}
