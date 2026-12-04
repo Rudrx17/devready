@@ -74,9 +74,10 @@ public class ReportService {
         for(String key:List.of("weak_topics","strong_topics","behaviours")) report.put(key,json.readValue((String)report.get(key),String[].class));
         report.put("session",db.queryForMap("SELECT type,status,started_at,ended_at,phase,level FROM sessions WHERE id=?",id));
         report.put("answers",db.queryForList("""
-                SELECT sq.seq,sq.phase,sq.level_before,
+                SELECT a.id AS submission_id,q.skill,sq.seq,sq.phase,sq.level_before,
                        lead(sq.level_before,1,ss.level) OVER (ORDER BY sq.seq) AS level_after,
                        t.name AS topic,q.title,q.statement,q.options->>(a.selected_option::int) AS chosen_option,
+                       CASE WHEN NOT a.is_correct THEN q.worked_solution END AS worked_solution,
                        q.band,a.is_correct,a.time_taken_ms,a.run_count,
                        a.compile_errors,a.tle_count,a.first_run_ms,a.passed_tests,a.total_tests,a.judge_status
                 FROM session_questions sq JOIN submissions a ON a.session_question_id=sq.id
