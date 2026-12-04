@@ -10,6 +10,7 @@ import { Dashboard } from './pages/Dashboard';
 import { NewSession } from './pages/NewSession';
 import { SessionTest } from './pages/SessionTest';
 import { SessionReport } from './pages/SessionReport';
+import { PracticeNotebook } from './pages/PracticeNotebook';
 import { Profile } from './pages/Profile';
 
 export default function App() {
@@ -65,6 +66,8 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+
+              <Route path="/notebook/:id?" element={<ProtectedRoute><PracticeNotebook/></ProtectedRoute>}/>
 
               {/* Default Redirect */}
               <Route path="/" element={<Navigate to="/dashboard" replace />} />

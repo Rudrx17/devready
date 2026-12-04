@@ -55,6 +55,8 @@ function Report({ r }) {
       <section className="an-panel"><header><h2>Topic breakdown</h2><Target size={19}/></header>
       <p className="an-sub">Accuracy within this round, lowest first.</p>
       {topics.map(t=><div className="an-topic" key={t.id}><div><strong>{t.name}</strong><small>{t.solved} / {t.attempts} correct</small></div>
+      {r.weak_topics.includes(t.name) && answers.some(a=>a.topic===t.name && !a.is_correct && a.skill) &&
+        <Link className="an-back" to={'/notebook/'+answers.find(a=>a.topic===t.name && !a.is_correct && a.skill).submission_id}>Practise this topic →</Link>}
       <progress aria-label={t.name+' accuracy'} value={t.solved} max={t.attempts}/></div>)}</section></div>}
     <div className="an-advice"><h2>Next steps</h2><p>{r.next_steps}</p>
       {r.weak_topics.length>0 && <small>Practice priorities · {r.weak_topics.join(', ')}</small>}
@@ -67,6 +69,8 @@ function Report({ r }) {
       {visible.map(a=><details className="an-row" key={a.seq}><summary><span className={'an-outcome '+(a.is_correct?'pass':'miss')}>{a.is_correct?<Check size={15}/>:<X size={15}/>}</span>
         <span><strong>Q{a.seq} · {a.title}</strong><small>{a.topic} · {bandName[a.band]} · {a.is_correct?'Correct':'Incorrect'}</small></span><time>{duration(a.time_taken_ms)}</time><ChevronRight size={16}/></summary>
         <p>{a.statement}</p>{a.chosen_option!=null && <p>Your answer: <strong>{a.chosen_option}</strong></p>}
+        {!a.is_correct && a.skill && <div className="an-advice"><strong>Worked explanation</strong><p>{a.worked_solution}</p>
+          <Link className="an-back" to={'/notebook/'+a.submission_id}>Practise {a.skill.toLowerCase()} →</Link></div>}
         <p>{a.phase==='BURST'?'Calibration':'Adaptive'} answer · Level {a.level_before.toFixed(2)} → {a.level_after.toFixed(2)}.
         {coding && ' Hidden checks: '+a.passed_tests+' / '+a.total_tests+'. Sample runs: '+a.run_count+'.'}</p></details>)}</section>}
     <Card><details><summary>Score history ({r.events.length})</summary>{r.events.map((e,i)=><p key={i}>{e.name && e.name+' · '}{e.note}</p>)}</details>

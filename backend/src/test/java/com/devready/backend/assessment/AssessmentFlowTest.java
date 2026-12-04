@@ -43,6 +43,49 @@ class AssessmentFlowTest {
         emails.add(email);
         token=request("auth/register",Map.of("email",email,"password","testpass123","fullName","Assessment test"),201).get("token").asString();
     }
+    @Test void notebookKeepsFreshPracticeSeparateFromAssessmentScores() throws Exception {
+        register();
+        long id=request("sessions",Map.of("type","APTITUDE"),200).get("id").asLong();
+        String session="sessions/"+id;
+        long question=db.queryForObject("SELECT id FROM questions WHERE seed_key='apt-2'",Long.class);
+        db.update("INSERT INTO session_questions(session_id,question_id,seq,phase,level_before) VALUES(?,?,1,'BURST',2)",id,question);
+        var live=request(session+"/next",null,200).get("question");
+        assertFalse(live.has("worked_solution"));
+        request(session+"/answers",Map.of("questionId",question,"option",0),200);
+        long missed=db.queryForObject("SELECT a.id FROM submissions a JOIN session_questions sq ON sq.id=a.session_question_id WHERE sq.session_id=?",Long.class,id);
+        String entry="practice/"+missed;
+        request(entry,null,404);
+        assertTrue(request("practice",null,200).isEmpty());
+        request(session+"/finish",Map.of(),200);
+        var report=request(session+"/report",null,200);
+        var abilities=request("abilities",null,200);
+        assertEquals("Percentages",report.at("/answers/0/skill").asString());
+        assertTrue(report.at("/answers/0/worked_solution").asString().contains("240"));
+        assertEquals(missed,request("practice",null,200).get(0).get("id").asLong());
+        var owner=token; register(); request(entry,null,404); request(entry+"/attempts",Map.of("retry",false),404); token=owner;
+        var questions=new java.util.HashSet<String>();
+        for(int round=0;round<4;round++) {
+            var a=request(entry+"/attempts",Map.of("retry",false),200).at("/attempts/0");
+            assertEquals(round==3,a.get("retry").asBoolean());
+            assertTrue(a.get("solution").isNull());
+            assertFalse(a.has("expected"));
+            assertTrue(questions.add(a.get("statement").asString()));
+            assertEquals(a,request(entry,null,200).at("/attempts/0"));
+            assertEquals(a,request(entry+"/attempts",Map.of("retry",true),200).at("/attempts/0"));
+            String answer=entry+"/attempts/"+a.get("id").asLong()+"/answer";
+            request(answer,Map.of("option",99),400);
+            int choice=round==3?2:0;
+            var checked=request(answer,Map.of("option",choice),200);
+            assertFalse(checked.at("/attempts/0/solution").isNull());
+            if(round==3) assertTrue(checked.at("/attempts/0/correct").asBoolean());
+            assertEquals(checked,request(answer,Map.of("option",choice),200));
+            request(answer,Map.of("option",1),409);
+        }
+        assertEquals(4,request(entry,null,200).get("attempts").size());
+        assertEquals(report,request(session+"/report",null,200));
+        assertEquals(abilities,request("abilities",null,200));
+    }
+
     @Test void aptitudeRoundAndReport() throws Exception {
         register();
         String path="sessions/"+request("sessions",Map.of("type","APTITUDE"),200).get("id").asLong();
