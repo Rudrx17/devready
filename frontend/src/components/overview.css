@@ -1,0 +1,13 @@
+.overview {display:grid;gap:16px;min-width:0}
+.overview-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;background:#f5f3fa;border:1px solid var(--line);border-radius:18px;padding:20px 0}
+.overview-stats div {padding:0 clamp(12px,3vw,36px)}
+.overview-stats div+div {border-left:1px solid #dcd7e5}
+.overview-stats dt,.overview-heading label,.overview-empty,.overview-history-score {font-size:14px;color:var(--muted)}
+.overview-stats dd {margin:4px 0 0;font-size:clamp(26px,3.5vw,42px);font-weight:750;letter-spacing:-.055em;line-height:1.1;font-variant-numeric:tabular-nums}
+.overview-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:8px}
+.overview-heading .dr-section-title {margin:0}
+.overview-heading select {border:1px solid var(--line);border-radius:8px;background:white;padding:6px 8px;color:#302a40}
+.overview-review {margin-top:20px}
+.overview-history-score {margin-left:auto;font-variant-numeric:tabular-nums}
+.dr-history-row .overview-history-score+span {margin-left:0}
+@media(max-width:600px){.overview-stats dt {font-size:12px}.dr-history-row .overview-history-score {display:none}}
