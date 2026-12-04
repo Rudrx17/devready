@@ -1,0 +1,31 @@
+.nb-shelf { display: grid; gap: 28px; }
+.nb-group { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; font-size: 21px; font-weight: 720; letter-spacing: -.035em; }
+.nb-group small { font-size: 14px; color: var(--muted); font-weight: 500; }
+.nb-grid,.nb-spread { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.nb-entry { display: flex; flex-direction: column; gap: 16px; background: white; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.nb-entry:hover,.nb-entry:focus-visible { border-color: var(--purple); }
+.nb-entry h3 { font-size: 17px; line-height: 1.45; font-weight: 640; overflow-wrap: anywhere; }
+.nb-meta,.nb-footer,.nb-attempt summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.nb-meta,.nb-footer { justify-content: space-between; }
+.nb-meta span,.nb-footer strong { display: inline-flex; align-items: center; gap: 7px; color: var(--purple); font-size: 13px; font-weight: 700; }
+.nb-meta small,.nb-footer small { color: var(--muted); }
+.nb-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+.nb-spread { grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); align-items: start; }
+.nb-original { padding: clamp(20px,3vw,32px); border-radius: 16px; background: #efedf6; border: 1px solid #dcd6e9; display: grid; gap: 14px; }
+.nb-original h2 { font-size: 23px; font-weight: 750; letter-spacing: -.04em; }
+.nb-original p,.nb-solution { line-height: 1.6; }
+.nb-original small,.nb-choice { color: #524c61; }
+.nb-choice strong { display: block; color: var(--ink); }
+.nb-original details { border-block: 1px solid #d4cde2; padding: 10px 0; }
+.nb-original summary,.nb-attempt summary { cursor: pointer; font-weight: 650; }
+.nb-original details[open] summary { margin-bottom: 10px; }
+.nb-attempt { padding-block: 10px; border-top: 1px solid var(--line); }
+.nb-attempt summary span:last-child { margin-left: auto; font-size: 14px; }
+.nb-attempt summary::after { content: '+'; color: var(--muted); }
+.nb-attempt[open] summary::after { content: '−'; }
+.nb-mark { padding: 5px; border-radius: 50%; }
+.nb-mark.pass { background: #e0eee3; color: #265f42; }
+.nb-mark.miss { background: #fae6db; color: #874528; }
+.nb-attempt p { margin-top: 8px; }
+.nb-solution { padding: 12px 16px; background: #f4f3f7; border-radius: 8px; }
+@media(max-width:700px) { .nb-grid,.nb-spread { grid-template-columns: 1fr; } }
