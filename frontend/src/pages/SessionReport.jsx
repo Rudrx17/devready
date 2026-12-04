@@ -1,3 +1,4 @@
+import './report-recommendation.css';
 import { LevelChart } from '../components/LevelChart';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -14,6 +15,31 @@ function meanTime(rows) {
 }
 const bandName = ['', 'Easy', 'Medium', 'Hard'];
 
+function Recommendation({ report }) {
+  const { answers, topics, weak_topics, generated_by, next_steps } = report;
+  const priority = weak_topics[0];
+  const missed = answers.filter(a => !a.is_correct && (!priority || a.topic === priority));
+  const notebook = missed.find(a => a.skill && a.submission_id && report.session.type === 'APTITUDE');
+  const focus = notebook ?? missed[0];
+  const topic = topics.find(t => t.name === (priority ?? focus?.topic));
+  const title = notebook ? 'Practise ' + notebook.skill.toLowerCase()
+    : topic ? 'Review ' + topic.name : 'Your next round';
+  const track = report.session.type.toLowerCase();
+  return <section className="report-rec" aria-labelledby="recommendation-heading">
+    <div><h2 id="recommendation-heading">{title}</h2>
+      {topic && <p className="report-evidence">{topic.name} · {topic.solved} of {topic.attempts} correct in this round</p>}
+      <p>{next_steps}</p>
+      {generated_by === 'GEMINI' && <small>Gemini-assisted advice</small>}
+    </div>
+    {notebook ? <Link className="dr-button" to={'/notebook/'+notebook.submission_id}>Practise {notebook.skill.toLowerCase()} →</Link>
+      : focus ? <a className="dr-button" href={'#answer-'+focus.seq} onClick={() => {
+        const row = document.getElementById('answer-'+focus.seq);
+        if (row) row.open = true;
+      }}>Review question {focus.seq} →</a>
+      : <Link className="dr-button" to={'/session/new?track='+track}>Start another round →</Link>}
+  </section>;
+}
+
 function Report({ r }) {
   const [selected, select] = useState(0);
   const [filter,setFilter] = useState('All answers');
@@ -29,6 +55,7 @@ function Report({ r }) {
       <div className="an-summary-stat"><Clock3 size={19}/> <strong>{meanTime(answers)}</strong><span>Average answer time</span></div>
       <div className="an-summary-stat"><Activity size={19}/> <strong>{r.session.phase==='LIVE'?Number(r.session.level).toFixed(2):'—'}</strong><span>{r.session.phase==='LIVE'?'Final adaptive level':'Calibration unfinished'}</span></div>
     </div>
+    <Recommendation report={r}/>
     {total>0 && <div className="an-columns"><LevelChart answers={answers} selected={selected} select={select}/>
       <section className="an-panel"><header><h2>Topic breakdown</h2><Target size={19}/></header>
       <p className="an-sub">Accuracy within this round, lowest first.</p>
@@ -36,9 +63,9 @@ function Report({ r }) {
       {r.weak_topics.includes(t.name) && answers.some(a=>a.topic===t.name && !a.is_correct && a.skill) &&
         <Link className="an-back" to={'/notebook/'+answers.find(a=>a.topic===t.name && !a.is_correct && a.skill).submission_id}>Practise this topic →</Link>}
       <progress aria-label={t.name+' accuracy'} value={t.solved} max={t.attempts}/></div>)}</section></div>}
-    <div className="an-advice"><h2>Next steps</h2><p>{r.next_steps}</p>
-      {r.weak_topics.length>0 && <small>Practice priorities · {r.weak_topics.join(', ')}</small>}
-      {r.strong_topics.length>0 && <small>Strong this round · {r.strong_topics.join(', ')}</small>}</div>
+    {(r.weak_topics.length>0 || r.strong_topics.length>0) && <div className="report-topic-notes">
+      {r.weak_topics.length>0 && <p>Practice priorities · {r.weak_topics.join(', ')}</p>}
+      {r.strong_topics.length>0 && <p>Strong this round · {r.strong_topics.join(', ')}</p>}</div>}
     {coding && total>0 && <section className="an-panel"><header><h2>Coding process</h2></header>
       <p>{sum('run_count')} sample runs · {sum('compile_errors')} compile errors · {sum('tle_count')} time-limit outcomes on sample runs</p>
       {r.behaviours.map(s=><p className="an-sub" key={s}>{s}</p>)}</section>}
