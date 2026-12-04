@@ -2,6 +2,30 @@
 
 DevReady is a technical interview practice app with two timed tracks. In a coding round, learners run Java, Python or C++ against public samples, inspect the output and submit for hidden checks. In an aptitude round, they answer multiple-choice questions. The next question's difficulty adapts as answers arrive. After a round, the report shows the difficulty path, topic accuracy and a suggested next action. The practice notebook turns eligible missed aptitude questions into untimed follow-ups.
 
+## Screenshots
+
+The following screens use demo learner data.
+
+**Coding round.** The Python solution for *Sum of array* passes both public samples. Each result shows what the program printed alongside the expected output.
+
+![Coding workspace showing the Python editor and two accepted samples with outputs 10 and -2](docs/screenshots/coding-round.png)
+
+**During an aptitude round**, the learner can see the prompt, choose an answer and check the time remaining.
+
+![Timed aptitude round with a successive-discounts question, four answer choices and a countdown](docs/screenshots/aptitude-round.png)
+
+**Session report.** The topic breakdown and difficulty chart explain the round, and the recommendation links to a specific skill.
+
+![Session report showing four correct answers out of seven and a recommendation to practise percentages](docs/screenshots/session-report.png)
+
+**Practice notebook.** A learner can read the worked solution for a missed question and try a fresh question on the same skill.
+
+![Percentage practice showing a worked discount calculation beside an unanswered follow-up question](docs/screenshots/practice-notebook.png)
+
+**After practising**, the profile shows each topic’s estimated level alongside the number of answers behind it.
+
+![Profile showing level estimates and answer counts for quantitative reasoning, logical reasoning and arrays](docs/screenshots/topic-progress.png)
+
 ## What runs where
 
 | Component | Local address | Purpose |
