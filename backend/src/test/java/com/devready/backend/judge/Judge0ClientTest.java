@@ -21,7 +21,10 @@ class Judge0ClientTest {
                 var body=json.readTree(exchange.getRequestBody());
                 response=body.get("expected_output").asString().equals("42")?"{\"token\":\"abc-123\"}":"{}";
             } else {
-                response=polls.incrementAndGet()==1?"{\"status\":{\"id\":2}}":"{\"status\":{\"id\":3,\"description\":\"Accepted\"}}";
+                var details = exchange.getRequestURI().getQuery().contains("stdout");
+                response = polls.incrementAndGet()==1 ? "{\"status\":{\"id\":2}}" :
+                        details ? "{\"status\":{\"id\":4,\"description\":\"Wrong Answer\"},\"stdout\":\"aGVsbG8K\"}" :
+                        "{\"status\":{\"id\":3,\"description\":\"Accepted\"}}";
             }
             byte[] bytes=response.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200,bytes.length);
@@ -32,9 +35,14 @@ class Judge0ClientTest {
         try {
             var judge=new Judge0Client(json,"http://127.0.0.1:"+server.getAddress().getPort(),"",62,71,54);
             var cases=List.of(new Judge0Client.Case("","42"));
-            assertEquals(1,judge.evaluate("python","print(42)",cases).passed());
+            assertEquals(1,judge.evaluate("python","print(42)",cases,false).passed());
             assertEquals(2,polls.get());
-            assertThrows(ApiException.class,()->judge.evaluate("unknown","src",cases));
+            var samples = judge.evaluate("python","print('hello')",cases,true);
+            assertEquals(0,samples.passed());
+            assertEquals("hello\n",samples.samples().getFirst().stdout());
+            assertEquals("",samples.samples().getFirst().stderr());
+            assertTrue(judge.evaluate("python","print(42)",cases,false).samples().isEmpty());
+            assertThrows(ApiException.class,()->judge.evaluate("unknown","src",cases,false));
         } finally {server.stop(0);}
     }
 }
