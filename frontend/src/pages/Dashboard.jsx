@@ -1,10 +1,26 @@
 import { Link } from 'react-router-dom';
-import { Layout,Card,ErrorText,button,useData } from '../components/RoundLayout';
+import { ArrowUpRight, ArrowRight, History, Code2, Shapes, Timer, ListChecks } from 'lucide-react';
+import { Layout, ErrorText, useData } from '../components/RoundLayout';
+import { SignalArt } from '../components/SignalArt';
+
 export function Dashboard() {
-  const {data,error}=useData('/sessions');
-  return <Layout title="Your assessments"><Link to="/session/new" className={button}>Start a round</Link> <Link to="/profile" className="ml-3 text-indigo-300">Topic progress</Link>
-    <Card><h2 className="text-xl font-bold">Session history</h2><ErrorText>{error}</ErrorText>
-    {data?.length===0 && <p>Your first round will appear here.</p>}
-    {data?.map(s=><Link key={s.id} className="flex justify-between border-t border-slate-800 py-3" to={'/session/'+s.id+(s.status==='IN_PROGRESS'?'':'/report')}>
-      <span>{s.type} · {new Date(s.started_at).toLocaleString()}</span><span>{s.status==='IN_PROGRESS'?'Resume':'View report'}</span></Link>)}</Card></Layout>;
+  const {data:sessions,error}=useData('/sessions');
+  const active=sessions?.find(s=>s.status==='IN_PROGRESS' && Date.parse(s.deadline_at)>Date.now());
+  return <Layout title="Practice dashboard">
+    <div className="dr-hero"><div className="dr-hero-copy">
+      <h2>{active?'Pick up where you left off.':'Ready for your next round?'}</h2>
+      <p>{active?'Your current question and deadline are saved.':'Practise coding and aptitude, then see which topics deserve another attempt.'}</p>
+      <Link className="dr-hero-action" to={active?'/session/'+active.id:'/session/new'}>{active?'Resume round':'Start a round'}<ArrowUpRight size={17}/></Link>
+    </div><SignalArt/></div>
+    <h2 className="dr-section-title">Practice tracks</h2><div className="dr-tracks">
+    {[['coding','Coding','6 problems','90 min',Code2],['aptitude','Aptitude','20 questions','30 min',Shapes]].map(([slug,name,count,time,Icon])=>
+      <Link className={'dr-track '+slug} key={slug} to={'/session/new?track='+slug}>
+        <span className="dr-track-icon"><Icon size={26}/></span><div><h3>{name}</h3><small><ListChecks size={14}/>{count}<Timer size={14}/>{time}</small></div><ArrowRight size={20}/></Link>)}</div>
+    <div className="dr-history"><h2 className="dr-section-title">Session history</h2><ErrorText>{error}</ErrorText>
+    {!sessions && !error && <p role="status">Loading sessions…</p>}
+    {sessions?.length===0 && <div className="dr-empty"><History/><div><strong>Your practice history starts here</strong><p>Completed rounds and their reports will appear here.</p></div></div>}
+    {sessions?.map(s=><Link key={s.id} className="dr-history-row" to={'/session/'+s.id+(s.status==='IN_PROGRESS'?'':'/report')}>
+      {s.type==='CODING'?<Code2/>:<Shapes/>}<div><strong>{s.type==='CODING'?'Coding round':'Aptitude round'}</strong><small>{new Date(s.started_at).toLocaleString()}</small></div>
+      <span>{s.status==='IN_PROGRESS'?'Resume':'View report'} <ArrowRight size={15}/></span></Link>)}</div>
+  </Layout>;
 }
