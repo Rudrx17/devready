@@ -55,7 +55,13 @@ public class SessionService {
         return Map.of("id",id);
     }
     public Object history(long user) {
-        return db.queryForList("SELECT id,type,status,started_at,deadline_at FROM sessions WHERE user_id=? ORDER BY id DESC",user);
+        return db.queryForList("""
+                SELECT s.id,s.type,s.status,s.started_at,s.deadline_at,s.ended_at,
+                       count(a.id)::int AS answered,count(a.id) FILTER (WHERE a.is_correct)::int AS correct
+                FROM sessions s LEFT JOIN session_questions sq ON sq.session_id=s.id
+                LEFT JOIN submissions a ON a.session_question_id=sq.id
+                WHERE s.user_id=? GROUP BY s.id ORDER BY s.id DESC
+                """,user);
     }
     public Object next(long user,long id) {
         var s=lock(user,id);
