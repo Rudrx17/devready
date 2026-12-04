@@ -55,16 +55,16 @@ export function SessionTest() {
   }
   return <Layout title={round?.type==='CODING'?'Coding round':'Assessment round'}><ErrorText>{error}</ErrorText>{q && error && <button className={button} onClick={()=>load().catch(e=>setError(message(e)))}>Refresh session</button>}
     {!q && <button className={button} onClick={()=>load().catch(e=>setError(message(e)))}>Reload question</button>}
-    {q && <><div className="flex flex-wrap justify-between gap-2"><span>Question {round.number} of {round.limit} · {round.phase==='BURST'?'Calibration':'Adaptive'}</span>
+    {q && <><div className="dr-round-meta"><span>Question {round.number} of {round.limit} · {round.phase==='BURST'?'Calibration':'Adaptive'}</span>
     <span>{Math.floor(remaining/60)}m {remaining%60}s remaining</span></div>
-    <Card><p className="text-indigo-300">{q.topic} · Band {q.band}</p><h2 className="text-xl font-bold">{q.title}</h2><p>{q.statement}</p>
+    <progress className="dr-progress" aria-label="Round progress" value={round.number} max={round.limit}/><Card><p className="dr-topic">{q.topic} · Band {q.band}</p><h2 className="text-xl font-bold">{q.title}</h2><p>{q.statement}</p>
     {q.samples.map((s,i)=><pre className="rounded bg-slate-950 p-3" key={i}>Sample input{'\n'}{s.stdin}Expected output{'\n'}{s.expected_output}</pre>)}
-    {round.type==='APTITUDE'?<fieldset disabled={busy}><legend>Choose one answer</legend>{q.options.map((v,i)=><label className="mt-2 block rounded border border-slate-700 p-3" key={i}>
-    <input type="radio" checked={option===i} onChange={()=>setOption(i)} name="choice"/> {v}</label>)}</fieldset>:
+    {round.type==='APTITUDE'?<fieldset disabled={busy}><legend>Choose one answer</legend>{q.options.map((v,i)=><label className={"dr-option"+(option===i?" selected":"")} key={i}>
+    <input type="radio" checked={option===i} onChange={()=>setOption(i)} name="choice"/><span className="dr-letter" aria-hidden="true">{String.fromCharCode(65+i)}</span> {v}</label>)}</fieldset>:
     <><label>Language<select className={field} disabled={busy} value={language} onChange={e=>setLanguage(e.target.value)}>{Object.keys(starters).map(l=><option key={l}>{l}</option>)}</select></label>
     <Suspense fallback={<p>Loading editor…</p>}><Editor height="320px" language={language} theme="vs-dark" value={source} onChange={v=>{setSource(v??'');sessionStorage.setItem(draftKey,v??'');}} options={{readOnly:busy,minimap:{enabled:false},automaticLayout:true}}/></Suspense></>}
     <div className="flex flex-wrap gap-3">{round.type==='CODING' && <button className={button} disabled={busy || !remaining} onClick={()=>act('run')}>Run samples</button>}
     <button className={button} disabled={busy || !remaining || (round.type==='APTITUDE' && option===null)} onClick={()=>act('answer')}>Submit answer</button>
-    <button disabled={busy} onClick={()=>{if(!remaining || window.confirm('Finish now and save your report?')) act('finish');}}>Finish round</button></div>
+    <button className="dr-secondary" disabled={busy} onClick={()=>{if(!remaining || window.confirm('Finish now and save your report?')) act('finish');}}>Finish round</button></div>
     <p role="status">{busy?'Processing…':notice}</p></Card></>}</Layout>;
 }
