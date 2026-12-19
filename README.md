@@ -254,3 +254,46 @@ GitHub OAuth uses the callback in [backend/.env.example](backend/.env.example). 
 ## Team
 
 Riya Lahukar, Ankita Utture, Gururaj Shinde, Sahil Valiv and Rudraksh Ghodake. Project guide — Prof. D. A. Jadhav.
+
+## Admin Panel
+
+DevReady includes a dedicated Admin Panel for managing platform activities and monitoring application usage. Admin pages are separated from the regular student interface and protected by role-based access control.
+
+### Admin Features
+
+| Feature | Description |
+| --- | --- |
+| Admin Login | Dedicated login page for administrators. |
+| Admin Dashboard | Central dashboard for platform administration. |
+| User Management | View and manage registered user accounts, including activation and deactivation. |
+| Question Management | Manage aptitude questions. |
+| Coding Problems | Manage coding problems used in coding practice rounds. |
+| Feedback Management | Review and manage user feedback. |
+| Platform Analytics | View platform activity and analytics, including weekly activity charts. |
+
+### Admin Routes
+
+| Page | Route |
+| --- | --- |
+| Admin Login | `/admin/login` |
+| Admin Dashboard | `/admin/dashboard` |
+| User Management | `/admin/users` |
+| Question Management | `/admin/questions` |
+| Coding Problems | `/admin/coding-problems` |
+| Feedback | `/admin/feedback` |
+| Analytics | `/admin/analytics` |
+
+### Admin Access and Security
+
+- Administrators must sign in through the dedicated Admin Login page.
+- Admin management routes are protected using the frontend `AdminRoute` component.
+- Only authenticated users with the `ADMIN` role can access protected admin pages.
+- Unauthenticated users are redirected to `/admin/login`.
+- Authenticated users without the required admin role are redirected to the student dashboard.
+
+To access the Admin Panel locally, start the backend and frontend as described in the setup instructions, then visit:
+
+`http://localhost:5173/admin/login`
+
+An account with the `ADMIN` role is required to access the management pages.
+
