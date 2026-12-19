@@ -1,6 +1,7 @@
 
 package com.devready.backend.admin;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -21,15 +22,20 @@ public class AdminController {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    // Admin Dashboard Statistics
     @GetMapping("/dashboard/stats")
     public Map<String, Object> getDashboardStats() {
+
         Integer totalUsers = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM users", Integer.class);
+
         Integer totalQuestions = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM questions", Integer.class);
+
         Integer codingProblems = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM questions WHERE type = 'CODING'",
                 Integer.class);
+
         Integer totalSessions = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM sessions", Integer.class);
 
@@ -41,6 +47,7 @@ public class AdminController {
         );
     }
 
+    // Admin User Management
     @GetMapping("/users")
     public List<Map<String, Object>> getAllUsers(
             @RequestParam(required = false, defaultValue = "") String search) {
@@ -62,15 +69,18 @@ public class AdminController {
 
     @GetMapping("/users/{id}")
     public Map<String, Object> getUserById(@PathVariable Long id) {
+
         try {
             return jdbcTemplate.queryForMap(
                     """
                     SELECT id, full_name, email, role, year_of_study,
                            created_at, active
-                    FROM users WHERE id = ?
+                    FROM users
+                    WHERE id = ?
                     """,
                     id
             );
+
         } catch (org.springframework.dao.EmptyResultDataAccessException e) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND, "User not found");
@@ -93,21 +103,26 @@ public class AdminController {
 
         if (fullName.isBlank() || email.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Name and email are required");
+                    HttpStatus.BAD_REQUEST,
+                    "Name and email are required");
         }
 
         if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Invalid email address");
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid email address");
         }
 
         if (yearValue != null && !yearValue.toString().isBlank()) {
             try {
                 int parsedYear = Integer.parseInt(yearValue.toString());
+
                 if (parsedYear < 1 || parsedYear > 6) {
                     throw new NumberFormatException();
                 }
+
                 year = (short) parsedYear;
+
             } catch (NumberFormatException e) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
@@ -125,7 +140,12 @@ public class AdminController {
         }
 
         Integer duplicateEmail = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER(?) AND id <> ?",
+                """
+                SELECT COUNT(*)
+                FROM users
+                WHERE LOWER(email) = LOWER(?)
+                  AND id <> ?
+                """,
                 Integer.class, email, id);
 
         if (duplicateEmail != null && duplicateEmail > 0) {
@@ -163,11 +183,14 @@ public class AdminController {
         boolean active = (Boolean) activeValue;
 
         Long adminId;
+
         try {
             adminId = Long.valueOf(jwt.getSubject());
+
         } catch (Exception e) {
             throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Invalid administrator token");
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid administrator token");
         }
 
         if (id.equals(adminId) && !active) {
@@ -219,7 +242,7 @@ public class AdminController {
     @GetMapping("/analytics")
     public Map<String, Object> getAnalytics() {
 
-        Map<String, Object> analytics = new java.util.HashMap<>();
+        Map<String, Object> analytics = new HashMap<>();
 
         // Student Analytics
         analytics.put("totalStudents",
@@ -229,12 +252,18 @@ public class AdminController {
 
         analytics.put("activeStudents",
                 jdbcTemplate.queryForObject(
-                        "SELECT COUNT(*) FROM users WHERE role = 'STUDENT' AND active = TRUE",
+                        """
+                        SELECT COUNT(*) FROM users
+                        WHERE role = 'STUDENT' AND active = TRUE
+                        """,
                         Integer.class));
 
         analytics.put("inactiveStudents",
                 jdbcTemplate.queryForObject(
-                        "SELECT COUNT(*) FROM users WHERE role = 'STUDENT' AND active = FALSE",
+                        """
+                        SELECT COUNT(*) FROM users
+                        WHERE role = 'STUDENT' AND active = FALSE
+                        """,
                         Integer.class));
 
         // Question Analytics
@@ -292,37 +321,56 @@ public class AdminController {
 
         analytics.put("geminiFeedback",
                 jdbcTemplate.queryForObject(
-                        "SELECT COUNT(*) FROM feedback_reports WHERE generated_by = 'GEMINI'",
+                        """
+                        SELECT COUNT(*) FROM feedback_reports
+                        WHERE generated_by = 'GEMINI'
+                        """,
                         Integer.class));
 
         analytics.put("templateFeedback",
                 jdbcTemplate.queryForObject(
-                        "SELECT COUNT(*) FROM feedback_reports WHERE generated_by = 'TEMPLATE'",
+                        """
+                        SELECT COUNT(*) FROM feedback_reports
+                        WHERE generated_by = 'TEMPLATE'
+                        """,
                         Integer.class));
 
-        // Recent 7-day session activity
+        // Weekly Session Activity - Always return seven days
         analytics.put("weeklySessions",
                 jdbcTemplate.queryForList("""
-                        SELECT TO_CHAR(DATE(started_at), 'Dy') AS day,
-                               COUNT(*) AS total
-                        FROM sessions
-                        WHERE started_at >= CURRENT_DATE - INTERVAL '6 days'
-                        GROUP BY DATE(started_at)
-                        ORDER BY DATE(started_at)
+                        SELECT
+                            TO_CHAR(days.day, 'Dy') AS day,
+                            COUNT(s.id) AS total
+                        FROM generate_series(
+                            CURRENT_DATE - INTERVAL '6 days',
+                            CURRENT_DATE,
+                            INTERVAL '1 day'
+                        ) AS days(day)
+                        LEFT JOIN sessions s
+                            ON DATE(s.started_at) = days.day::date
+                        GROUP BY days.day
+                        ORDER BY days.day
                         """));
 
-        // Recent 7-day student registrations
+        // Weekly Student Registrations - Always return seven days
         analytics.put("weeklyRegistrations",
                 jdbcTemplate.queryForList("""
-                        SELECT TO_CHAR(DATE(created_at), 'Dy') AS day,
-                               COUNT(*) AS total
-                        FROM users
-                        WHERE created_at >= CURRENT_DATE - INTERVAL '6 days'
-                          AND role = 'STUDENT'
-                        GROUP BY DATE(created_at)
-                        ORDER BY DATE(created_at)
+                        SELECT
+                            TO_CHAR(days.day, 'Dy') AS day,
+                            COUNT(u.id) AS total
+                        FROM generate_series(
+                            CURRENT_DATE - INTERVAL '6 days',
+                            CURRENT_DATE,
+                            INTERVAL '1 day'
+                        ) AS days(day)
+                        LEFT JOIN users u
+                            ON DATE(u.created_at) = days.day::date
+                           AND u.role = 'STUDENT'
+                        GROUP BY days.day
+                        ORDER BY days.day
                         """));
 
         return analytics;
     }
 }
+                
