@@ -17,6 +17,8 @@
 .an-topic progress {display:block;width:100%;height:8px;appearance:none;overflow:hidden;border-radius:10px;background:#efedf4;margin-top:7px;}
 .an-topic progress::-webkit-progress-bar {background:#efedf4;}.an-topic progress::-webkit-progress-value {background:#8470c7;}.an-topic progress::-moz-progress-bar {background:#8470c7;}
 .an-inspect {font-size:13px;font-weight:650;}
+.an-point {cursor:pointer;outline:none;}
+.an-point:hover .an-dot,.an-point:focus-visible .an-dot {stroke:#24243c;stroke-width:2.5;}
 .an-panel select,.an-tabs {background:#f4f3f8;border:1px solid #ddd9e6;border-radius:8px;font-size:13px;}
 .an-panel select {padding:6px;}.an-chart-detail {flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:12px;font-size:13px;}
 .an-advice {background:#e4efe7;border:1px solid #bfd5c4;}.an-advice p {margin-top:8px;}

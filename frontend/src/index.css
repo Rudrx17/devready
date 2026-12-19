@@ -41,6 +41,11 @@ button:disabled { opacity:.55; cursor:wait; }
 .dr-empty p,.dr-history-row small {display:block;font-size:13px;color:var(--muted);}.dr-history-row {margin-bottom:6px;}.dr-history-row span {margin-left:auto;gap:8px;font-size:13px;color:var(--purple);font-weight:700;}
 .dr-card,.dr-choice {padding:clamp(20px,3vw,32px);}.dr-choice {display:grid;gap:16px;align-content:start;}.dr-choice p {color:#424655;}.dr-card p {line-height:1.58;}
 .dr-field {width:100%;margin-top:5px;display:block;background:white;color:var(--ink);border:1px solid #b7b8c2;border-radius:8px;padding:10px 12px;font-size:16px;}
+.dr-password-wrap {position:relative;display:block;}
+.dr-password-wrap .dr-field {padding-right:44px;}
+.dr-password-toggle {position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:32px;height:32px;border-radius:6px;color:var(--muted);}
+.dr-password-toggle:hover {background:#f2eefe;color:var(--purple);}
+.dr-field-hint {display:block;margin-top:4px;font-size:12px;font-weight:500;color:var(--muted);}
 .dr-error {color:#8a1835;background:#ffeef1;padding:12px 16px;border-left:3px solid #b72551;}
 .dr-auth {margin:clamp(20px,6vw,90px) auto;max-width:960px;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:white;}
 .dr-auth aside {padding:36px;min-height:470px;display:flex;flex-direction:column;justify-content:space-between;}.dr-auth aside .signal-art {top:17%;height:58%;}
