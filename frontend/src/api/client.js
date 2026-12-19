@@ -28,7 +28,6 @@ api.interceptors.response.use(
       // Don't auto-redirect if failing login/register credentials
       if (!url.includes('/auth/login') && !url.includes('/auth/register')) {
         localStorage.removeItem('devready_token');
-        localStorage.removeItem('devready_user');
         if (window.location.pathname !== '/login') {
           window.location.href = '/login';
         }
