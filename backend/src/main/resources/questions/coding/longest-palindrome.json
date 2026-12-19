@@ -1,0 +1,55 @@
+{
+  "type": "CODING",
+  "topic": "Strings",
+  "band": 2,
+  "title": "Longest palindromic substring",
+  "statement": "Given a single lowercase English string s (1 <= |s| <= 2000), print the length of the longest contiguous substring that reads the same forwards and backwards.",
+  "timeLimitSec": 600,
+  "tests": [
+    {
+      "stdin": "babad\n",
+      "expected": "3\n",
+      "sample": true
+    },
+    {
+      "stdin": "cbbd\n",
+      "expected": "2\n",
+      "sample": true
+    },
+    {
+      "stdin": "a\n",
+      "expected": "1\n",
+      "sample": false
+    },
+    {
+      "stdin": "abcdef\n",
+      "expected": "1\n",
+      "sample": false
+    },
+    {
+      "stdin": "aaaa\n",
+      "expected": "4\n",
+      "sample": false
+    },
+    {
+      "stdin": "racecar\n",
+      "expected": "7\n",
+      "sample": false
+    },
+    {
+      "stdin": "abacdfgdcaba\n",
+      "expected": "3\n",
+      "sample": false
+    },
+    {
+      "stdin": "xyabccbade\n",
+      "expected": "6\n",
+      "sample": false
+    },
+    {
+      "stdin": "abacaba\n",
+      "expected": "7\n",
+      "sample": false
+    }
+  ]
+}

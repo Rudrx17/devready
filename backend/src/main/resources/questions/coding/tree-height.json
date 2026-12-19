@@ -1,0 +1,55 @@
+{
+  "type": "CODING",
+  "topic": "Trees",
+  "band": 2,
+  "title": "Rooted tree depth",
+  "statement": "The first line contains an integer n (1 <= n <= 100000), the number of nodes labeled 1 to n in a tree rooted at node 1. The second line contains n space-separated integers p[1..n], where p[i] is the parent of node i and p[1] = 0. Print the maximum number of nodes on a path from the root to any leaf.",
+  "timeLimitSec": 600,
+  "tests": [
+    {
+      "stdin": "5\n0 1 1 2 2\n",
+      "expected": "3\n",
+      "sample": true
+    },
+    {
+      "stdin": "1\n0\n",
+      "expected": "1\n",
+      "sample": true
+    },
+    {
+      "stdin": "4\n0 1 2 3\n",
+      "expected": "4\n",
+      "sample": false
+    },
+    {
+      "stdin": "5\n0 1 1 1 1\n",
+      "expected": "2\n",
+      "sample": false
+    },
+    {
+      "stdin": "6\n0 3 1 5 2 4\n",
+      "expected": "6\n",
+      "sample": false
+    },
+    {
+      "stdin": "7\n0 1 1 2 2 3 3\n",
+      "expected": "3\n",
+      "sample": false
+    },
+    {
+      "stdin": "7\n0 1 2 3 1 5 6\n",
+      "expected": "4\n",
+      "sample": false
+    },
+    {
+      "stdin": "2\n0 1\n",
+      "expected": "2\n",
+      "sample": false
+    },
+    {
+      "stdin": "8\n0 1 2 3 4 2 6 7\n",
+      "expected": "5\n",
+      "sample": false
+    }
+  ]
+}

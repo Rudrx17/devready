@@ -14,6 +14,7 @@ export function SessionTest() {
   const [sampleOutputs,setSampleOutputs]=useState([]);
   const [remaining,setRemaining]=useState(0);
   const busyRef=useRef(false);
+  const autoFinishedRef=useRef(false);
   const path='/sessions/'+id;
   const load=useCallback(async()=>{
     const {data}=await api.get(path+'/next');
@@ -26,12 +27,26 @@ export function SessionTest() {
   useEffect(()=>{setSource(sessionStorage.getItem(draftKey)??starters[language]);},[draftKey,language]);
   useEffect(()=>{
     if(!round) return;
+    let active=true;
     const end=round.receivedAt+Date.parse(round.deadline)-Date.parse(round.serverTime);
-    const tick=()=>setRemaining(Math.max(0,Math.ceil((end-Date.now())/1000)));
+    const finishIfExpired=()=>{
+      if(autoFinishedRef.current || busyRef.current) return;
+      autoFinishedRef.current=true;
+      busyRef.current=true;setBusy(true);setError('');setNotice('Time is up. Saving your report…');
+      api.post(path+'/finish')
+        .then(()=>{if(active) navigate('/session/'+id+'/report',{replace:true});})
+        .catch(e=>{if(active) setError(message(e));})
+        .finally(()=>{busyRef.current=false;if(active) setBusy(false);});
+    };
+    const tick=()=>{
+      const left=Math.max(0,Math.ceil((end-Date.now())/1000));
+      setRemaining(left);
+      if(left===0) finishIfExpired();
+    };
     tick();
     const timer=setInterval(tick,1000);
-    return ()=>clearInterval(timer);
-  },[round]);
+    return ()=>{active=false;clearInterval(timer);};
+  },[round,path,id,navigate]);
   useEffect(()=>{
     if(!round) return;
     function event(type,length=0) {api.post(path+'/events',{type,length}).catch(()=>{});}
@@ -48,6 +63,7 @@ export function SessionTest() {
     busyRef.current=true;setBusy(true);setError('');setSampleOutputs([]);setNotice('');
     try {
       if(action==='finish') {
+        autoFinishedRef.current=true;
         await api.post(path+'/finish');navigate('/session/'+id+'/report');return;
       }
       const payload={sessionId:Number(id),questionId:q.id,...(round.type==='CODING'?{language,source}:{option})};
