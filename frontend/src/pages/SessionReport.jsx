@@ -71,7 +71,7 @@ function Report({ r }) {
       {r.behaviours.map(s=><p className="an-sub" key={s}>{s}</p>)}</section>}
     {total>0 && <section className="an-panel"><header><h2>Answer review</h2><select aria-label="Filter answer review" value={filter} onChange={e=>setFilter(e.target.value)}><option>All answers</option><option>Missed answers</option></select></header>
       {visible.length===0 && <p>No missed answers in this round.</p>}
-      {visible.map(a=><details className="an-row" key={a.seq}><summary><span className={'an-outcome '+(a.is_correct?'pass':'miss')}>{a.is_correct?<Check size={15}/>:<X size={15}/>}</span>
+      {visible.map(a=><details id={'answer-'+a.seq} className="an-row" key={a.seq}><summary><span className={'an-outcome '+(a.is_correct?'pass':'miss')}>{a.is_correct?<Check size={15}/>:<X size={15}/>}</span>
         <span><strong>Q{a.seq} · {a.title}</strong><small>{a.topic} · {bandName[a.band]} · {a.is_correct?'Correct':'Incorrect'}</small></span><time>{duration(a.time_taken_ms)}</time><ChevronRight size={16}/></summary>
         <p>{a.statement}</p>{a.chosen_option!=null && <p>Your answer: <strong>{a.chosen_option}</strong></p>}
         {!a.is_correct && a.skill && <div className="an-advice"><strong>Worked explanation</strong><p>{a.worked_solution}</p>
