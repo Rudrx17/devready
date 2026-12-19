@@ -1,0 +1,55 @@
+{
+  "type": "CODING",
+  "topic": "Linked Lists, Stacks, Queues",
+  "band": 3,
+  "title": "Largest histogram rectangle",
+  "statement": "The first line contains an integer n (1 <= n <= 100000). The second line contains n space-separated bar heights h (0 <= h <= 1000000000), each of width 1. Print the maximum area of an axis-aligned rectangle inside the histogram as a single integer.",
+  "timeLimitSec": 600,
+  "tests": [
+    {
+      "stdin": "6\n2 1 5 6 2 3\n",
+      "expected": "10\n",
+      "sample": true
+    },
+    {
+      "stdin": "2\n2 4\n",
+      "expected": "4\n",
+      "sample": true
+    },
+    {
+      "stdin": "1\n0\n",
+      "expected": "0\n",
+      "sample": false
+    },
+    {
+      "stdin": "1\n7\n",
+      "expected": "7\n",
+      "sample": false
+    },
+    {
+      "stdin": "5\n5 5 5 5 5\n",
+      "expected": "25\n",
+      "sample": false
+    },
+    {
+      "stdin": "5\n1 2 3 4 5\n",
+      "expected": "9\n",
+      "sample": false
+    },
+    {
+      "stdin": "5\n5 4 3 2 1\n",
+      "expected": "9\n",
+      "sample": false
+    },
+    {
+      "stdin": "4\n1000000000 1000000000 1000000000 1000000000\n",
+      "expected": "4000000000\n",
+      "sample": false
+    },
+    {
+      "stdin": "7\n6 2 5 4 5 1 6\n",
+      "expected": "12\n",
+      "sample": false
+    }
+  ]
+}

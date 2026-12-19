@@ -1,0 +1,55 @@
+{
+  "type": "CODING",
+  "topic": "Recursion",
+  "band": 1,
+  "title": "Additive persistence",
+  "statement": "Given a non-negative integer n (0 <= n <= 1000000000000000000), repeatedly replace n with the sum of its decimal digits until a single digit remains. Print how many replacements are needed.",
+  "timeLimitSec": 600,
+  "tests": [
+    {
+      "stdin": "99\n",
+      "expected": "2\n",
+      "sample": true
+    },
+    {
+      "stdin": "7\n",
+      "expected": "0\n",
+      "sample": true
+    },
+    {
+      "stdin": "0\n",
+      "expected": "0\n",
+      "sample": false
+    },
+    {
+      "stdin": "10\n",
+      "expected": "1\n",
+      "sample": false
+    },
+    {
+      "stdin": "199\n",
+      "expected": "3\n",
+      "sample": false
+    },
+    {
+      "stdin": "999999999999\n",
+      "expected": "2\n",
+      "sample": false
+    },
+    {
+      "stdin": "1000000000000000000\n",
+      "expected": "1\n",
+      "sample": false
+    },
+    {
+      "stdin": "199999999999999999\n",
+      "expected": "3\n",
+      "sample": false
+    },
+    {
+      "stdin": "29\n",
+      "expected": "2\n",
+      "sample": false
+    }
+  ]
+}

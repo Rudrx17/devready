@@ -1,0 +1,55 @@
+{
+  "type": "CODING",
+  "topic": "Recursion",
+  "band": 2,
+  "title": "Target sum subsets",
+  "statement": "The first line contains two integers n and target (1 <= n <= 16, -1000000000 <= target <= 1000000000). The second line contains n space-separated integers, each between -1000000 and 1000000. Print the number of non-empty subsequences whose elements sum to target.",
+  "timeLimitSec": 600,
+  "tests": [
+    {
+      "stdin": "4 5\n1 2 3 4\n",
+      "expected": "2\n",
+      "sample": true
+    },
+    {
+      "stdin": "3 0\n-1 1 0\n",
+      "expected": "3\n",
+      "sample": true
+    },
+    {
+      "stdin": "1 7\n7\n",
+      "expected": "1\n",
+      "sample": false
+    },
+    {
+      "stdin": "1 0\n5\n",
+      "expected": "0\n",
+      "sample": false
+    },
+    {
+      "stdin": "4 0\n0 0 0 0\n",
+      "expected": "15\n",
+      "sample": false
+    },
+    {
+      "stdin": "5 3\n1 1 1 1 1\n",
+      "expected": "10\n",
+      "sample": false
+    },
+    {
+      "stdin": "4 -3\n-1 -2 -3 0\n",
+      "expected": "4\n",
+      "sample": false
+    },
+    {
+      "stdin": "6 10\n2 4 6 8 -2 -4\n",
+      "expected": "7\n",
+      "sample": false
+    },
+    {
+      "stdin": "4 100\n10 20 30 35\n",
+      "expected": "0\n",
+      "sample": false
+    }
+  ]
+}

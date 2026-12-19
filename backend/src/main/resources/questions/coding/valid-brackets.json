@@ -1,0 +1,55 @@
+{
+  "type": "CODING",
+  "topic": "Linked Lists, Stacks, Queues",
+  "band": 2,
+  "title": "Balanced brackets",
+  "statement": "Given a string s (1 <= |s| <= 100000) containing only the characters (, ), [, ], {, and }, print YES if every opening bracket is matched by the same type of closing bracket in the correct nested order, or NO otherwise.",
+  "timeLimitSec": 600,
+  "tests": [
+    {
+      "stdin": "{[()]}\n",
+      "expected": "YES\n",
+      "sample": true
+    },
+    {
+      "stdin": "([)]\n",
+      "expected": "NO\n",
+      "sample": true
+    },
+    {
+      "stdin": "(\n",
+      "expected": "NO\n",
+      "sample": false
+    },
+    {
+      "stdin": ")\n",
+      "expected": "NO\n",
+      "sample": false
+    },
+    {
+      "stdin": "()[]{}\n",
+      "expected": "YES\n",
+      "sample": false
+    },
+    {
+      "stdin": "{{[[(())]]}}\n",
+      "expected": "YES\n",
+      "sample": false
+    },
+    {
+      "stdin": "(()\n",
+      "expected": "NO\n",
+      "sample": false
+    },
+    {
+      "stdin": "())\n",
+      "expected": "NO\n",
+      "sample": false
+    },
+    {
+      "stdin": "[{()}([])]\n",
+      "expected": "YES\n",
+      "sample": false
+    }
+  ]
+}

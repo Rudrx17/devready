@@ -1,0 +1,55 @@
+{
+  "type": "CODING",
+  "topic": "Strings",
+  "band": 1,
+  "title": "Equal vowel halves",
+  "statement": "Given a lowercase English string s of even length (2 <= |s| <= 100000), print YES if the first half and the second half contain the same number of vowels (a, e, i, o, u), or NO otherwise.",
+  "timeLimitSec": 600,
+  "tests": [
+    {
+      "stdin": "book\n",
+      "expected": "YES\n",
+      "sample": true
+    },
+    {
+      "stdin": "textbook\n",
+      "expected": "NO\n",
+      "sample": true
+    },
+    {
+      "stdin": "ab\n",
+      "expected": "NO\n",
+      "sample": false
+    },
+    {
+      "stdin": "ae\n",
+      "expected": "YES\n",
+      "sample": false
+    },
+    {
+      "stdin": "bcdf\n",
+      "expected": "YES\n",
+      "sample": false
+    },
+    {
+      "stdin": "aeiouu\n",
+      "expected": "YES\n",
+      "sample": false
+    },
+    {
+      "stdin": "abcxyz\n",
+      "expected": "NO\n",
+      "sample": false
+    },
+    {
+      "stdin": "codingtest\n",
+      "expected": "NO\n",
+      "sample": false
+    },
+    {
+      "stdin": "aabbccoo\n",
+      "expected": "YES\n",
+      "sample": false
+    }
+  ]
+}
