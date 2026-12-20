@@ -27,7 +27,6 @@ export function AuthProvider({children}) {
   }
   function logout() {
     localStorage.removeItem('devready_token');
-    localStorage.removeItem('devready_user');
     setUser(null);
   }
   return <AuthContext.Provider value={{user,loading,isAuthenticated:!!user,logout,
