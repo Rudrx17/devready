@@ -4,7 +4,7 @@ import { Activity, ArrowUpRight } from 'lucide-react';
 import './analysis.css';
 
 export function PracticeTrends({sessions}) {
-  const eligible=sessions.filter(s=>s.status!=='IN_PROGRESS' && s.answered>0);
+  const eligible=sessions.filter(s=>s.status!=='IN_PROGRESS' && s.status!=='TERMINATED' && s.answered>0);
   const [track,setTrack]=useState(null);
   const type=track??eligible[0]?.type??'APTITUDE';
   const rounds=eligible.filter(s=>s.type===type).slice(0,6).reverse();

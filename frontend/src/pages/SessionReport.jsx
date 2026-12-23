@@ -1,9 +1,11 @@
 import './report-recommendation.css';
+import './proctoring.css';
 import { LevelChart } from '../components/LevelChart';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Activity, ArrowLeft, Check, ChevronRight, Clock3, Target, X } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, Check, ChevronRight, Clock3, ShieldCheck, Target, X } from 'lucide-react';
 import { Layout, Card, ErrorText, useData } from '../components/RoundLayout';
+import { EVENT_LABELS } from '../hooks/useProctoring';
 import '../components/analysis.css';
 
 function duration(ms) {
@@ -49,12 +51,13 @@ function Report({ r }) {
   const visible=answers.filter(a=>filter==='All answers' || !a.is_correct);
   const sum=key=>answers.reduce((n,a)=>n+a[key],0);
   return <>
-    <div className="an-summary"><div><small>{coding?'Coding':'Aptitude'} round · {new Date(r.session.started_at).toLocaleDateString()}</small>
+    <div className="an-summary"><div><small>{coding?'Coding':'Aptitude'} round · {new Date(r.session.started_at).toLocaleDateString()}{r.session.proctored && <span className="pc-summary-badge"><ShieldCheck size={12}/> Proctored</span>}</small>
       <h2>{total?Math.round(correct/total*100)+'% accuracy':'No answers submitted'}</h2>
       <p>{total?correct+' correct out of '+total+' submitted answers.':'Start another round to collect performance evidence.'}</p></div>
       <div className="an-summary-stat"><Clock3 size={19}/> <strong>{meanTime(answers)}</strong><span>Average answer time</span></div>
       <div className="an-summary-stat"><Activity size={19}/> <strong>{r.session.phase==='LIVE'?Number(r.session.level).toFixed(2):'—'}</strong><span>{r.session.phase==='LIVE'?'Final adaptive level':'Calibration unfinished'}</span></div>
     </div>
+    {r.session.status==='TERMINATED' && <div className="pc-terminated" role="alert"><AlertTriangle size={20}/><div><strong>Round terminated by proctoring rule</strong><p>Reason: {EVENT_LABELS[r.session.termination_reason] ?? r.session.termination_reason ?? 'Rule violation'}. Submitted answers are shown below, and this attempt did not update your topic level estimates.</p></div></div>}
     <Recommendation report={r}/>
     {total>0 && <div className="an-columns"><LevelChart answers={answers} selected={selected} select={select}/>
       <section className="an-panel"><header><h2>Topic breakdown</h2><Target size={19}/></header>
@@ -79,7 +82,7 @@ function Report({ r }) {
         <p>{a.phase==='BURST'?'Calibration':'Adaptive'} answer · Level {a.level_before.toFixed(2)} → {a.level_after.toFixed(2)}.
         {coding && ' Hidden checks: '+a.passed_tests+' / '+a.total_tests+'. Sample runs: '+a.run_count+'.'}</p></details>)}</section>}
     <Card><details><summary>Score history ({r.events.length})</summary>{r.events.map((e,i)=><p key={i}>{e.name && e.name+' · '}{e.note}</p>)}</details>
-    <details><summary>Integrity summary</summary><p>Monitoring is a deterrent, not proof.</p>{!r.integrity.length && <p>No events recorded.</p>}{r.integrity.map(e=><p key={e.type+e.severity}>{e.type} · {e.severity} · {e.count}</p>)}</details></Card>
+    <details><summary>Integrity summary</summary><p>{r.session.proctored?'Proctored rules were enforced during this round. Only status events were logged — no video or audio was recorded or uploaded.':'Monitoring is a deterrent, not proof.'}</p>{!r.integrity.length && <p>No events recorded.</p>}{r.integrity.map(e=><p key={e.type+e.severity}>{EVENT_LABELS[e.type] ?? e.type} · {e.severity} · {e.count}</p>)}</details></Card>
   </>;
 }
 export function SessionReport() {
