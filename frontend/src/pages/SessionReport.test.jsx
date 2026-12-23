@@ -95,4 +95,36 @@ describe('SessionReport', () => {
     expect(screen.getByText(/Q1 · Quantitative Aptitude/)).toBeInTheDocument();
     expect(screen.queryByText(/Q2 · Logical Reasoning/)).not.toBeInTheDocument();
   });
+
+  it('shows proctored termination banner and readable integrity labels', async () => {
+    mockGet.mockResolvedValueOnce({
+      data: {
+        ...sampleReport,
+        session: {
+          ...sampleReport.session,
+          status: 'TERMINATED',
+          proctored: true,
+          termination_reason: 'FULLSCREEN_EXIT',
+        },
+        integrity: [
+          { type: 'CAMERA_OFF', severity: 'REVIEW', count: 1 },
+          { type: 'PROCTORING_TERMINATED', severity: 'HIGH', count: 1 },
+        ],
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/session/12/report']}>
+        <Routes>
+          <Route path="/session/:id/report" element={<SessionReport />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Round terminated by proctoring rule')).toBeInTheDocument();
+    expect(screen.getByText(/Reason: Exited fullscreen/i)).toBeInTheDocument();
+    expect(screen.getByText('Proctored')).toBeInTheDocument();
+    expect(screen.getByText(/Camera turned off · REVIEW · 1/i)).toBeInTheDocument();
+    expect(screen.getByText(/Round ended by proctoring rule · HIGH · 1/i)).toBeInTheDocument();
+  });
 });

@@ -34,7 +34,7 @@ function RoundInsights({ id }) {
 }
 
 export function AssessmentOverview({ sessions }) {
-  const closed = sessions.filter(s => s.status !== 'IN_PROGRESS');
+  const closed = sessions.filter(s => s.status !== 'IN_PROGRESS' && s.status !== 'TERMINATED');
   const answered = closed.reduce((sum, s) => sum + s.answered, 0);
   const correct = closed.reduce((sum, s) => sum + s.correct, 0);
   const reviewed = closed.filter(s => s.answered > 0);

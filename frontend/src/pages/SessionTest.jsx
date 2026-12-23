@@ -1,9 +1,12 @@
 import { Clock3, Flag, ArrowRight } from 'lucide-react';
 import './round-workspace.css';
+import './proctoring.css';
 import { lazy,Suspense,useCallback,useEffect,useRef,useState } from 'react';
 import { useNavigate,useParams } from 'react-router-dom';
 import api from '../api/client';
 import { Layout,ErrorText,button,field,message } from '../components/RoundLayout';
+import { useProctoring } from '../hooks/useProctoring';
+import { ProctoringBar, ProctoringGate, ProctoringOverlay } from '../components/ProctoringUI';
 
 const Editor=lazy(()=>import('../components/CodeEditor'));
 const starters={python:'# Read input from stdin and print the result.\n',java:'public class Main {\n    public static void main(String[] args) {\n    }\n}\n',cpp:'#include <iostream>\nint main() {\n}\n'};
@@ -16,11 +19,29 @@ export function SessionTest() {
   const busyRef=useRef(false);
   const autoFinishedRef=useRef(false);
   const path='/sessions/'+id;
+  const sendEvent=useCallback((type,length=0)=>{api.post(path+'/events',{type,length}).catch(()=>{});},[path]);
+  const terminate=useCallback((reason)=>{
+    if(autoFinishedRef.current) return;
+    autoFinishedRef.current=true;
+    busyRef.current=true;setBusy(true);setError('');setNotice('Proctoring rule triggered. Ending round…');
+    if(document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
+    api.post(path+'/terminate',{reason})
+      .then(()=>navigate('/session/'+id+'/report',{replace:true}))
+      .catch(e=>{setError(message(e));})
+      .finally(()=>{busyRef.current=false;setBusy(false);});
+  },[path,id,navigate]);
+  const proctored=Boolean(round?.proctored);
+  const proctoring=useProctoring({enabled:Boolean(round && proctored),onEvent:sendEvent,onTerminate:terminate});
+  const { stopMedia }=proctoring;
+  const releaseSessionMedia=useCallback(()=>{
+    stopMedia();
+    if(document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
+  },[stopMedia]);
   const load=useCallback(async()=>{
     const {data}=await api.get(path+'/next');
-    if(data.status!=='IN_PROGRESS') { navigate('/session/'+id+'/report',{replace:true}); return; }
+    if(data.status!=='IN_PROGRESS') { releaseSessionMedia(); navigate('/session/'+id+'/report',{replace:true}); return; }
     data.receivedAt=Date.now(); setRound(data); setSampleOutputs([]); setOption(null); setError('');
-  },[path,id,navigate]);
+  },[path,id,navigate,releaseSessionMedia]);
   useEffect(()=>{ load().catch(e=>setError(message(e))); },[load]);
   const q=round?.question;
   const draftKey='devready:'+id+':'+q?.id+':'+language;
@@ -33,6 +54,7 @@ export function SessionTest() {
       if(autoFinishedRef.current || busyRef.current) return;
       autoFinishedRef.current=true;
       busyRef.current=true;setBusy(true);setError('');setNotice('Time is up. Saving your report…');
+      releaseSessionMedia();
       api.post(path+'/finish')
         .then(()=>{if(active) navigate('/session/'+id+'/report',{replace:true});})
         .catch(e=>{if(active) setError(message(e));})
@@ -46,24 +68,32 @@ export function SessionTest() {
     tick();
     const timer=setInterval(tick,1000);
     return ()=>{active=false;clearInterval(timer);};
-  },[round,path,id,navigate]);
+  },[round,path,id,navigate,releaseSessionMedia]);
   useEffect(()=>{
     if(!round) return;
-    function event(type,length=0) {api.post(path+'/events',{type,length}).catch(()=>{});}
-    function visibility(){if(document.hidden) event('TAB_SWITCH');}
-    function paste(e){event('PASTE',e.clipboardData?.getData('text').length??0);}
-    function fullscreen(){if(!document.fullscreenElement) event('FULLSCREEN_EXIT');}
-    document.addEventListener('visibilitychange',visibility);
+    function visibility(){if(document.hidden) sendEvent('TAB_SWITCH');}
+    function paste(e){sendEvent('PASTE',e.clipboardData?.getData('text').length??0);}
+    function fullscreen(){if(!document.fullscreenElement) sendEvent('FULLSCREEN_EXIT');}
     document.addEventListener('paste',paste);
-    document.addEventListener('fullscreenchange',fullscreen);
-    return ()=>{document.removeEventListener('visibilitychange',visibility);document.removeEventListener('paste',paste);document.removeEventListener('fullscreenchange',fullscreen);};
-  },[round,path]);
+    if(!proctored) {
+      document.addEventListener('visibilitychange',visibility);
+      document.addEventListener('fullscreenchange',fullscreen);
+    }
+    return ()=>{
+      document.removeEventListener('paste',paste);
+      if(!proctored) {
+        document.removeEventListener('visibilitychange',visibility);
+        document.removeEventListener('fullscreenchange',fullscreen);
+      }
+    };
+  },[round,proctored,sendEvent]);
   async function act(action) {
     if(busyRef.current) return;
     busyRef.current=true;setBusy(true);setError('');setSampleOutputs([]);setNotice('');
     try {
       if(action==='finish') {
         autoFinishedRef.current=true;
+        releaseSessionMedia();
         await api.post(path+'/finish');navigate('/session/'+id+'/report');return;
       }
       const payload={sessionId:Number(id),questionId:q.id,...(round.type==='CODING'?{language,source}:{option})};
@@ -79,7 +109,9 @@ export function SessionTest() {
     <ErrorText>{error}</ErrorText>
     {error && <button className="dr-secondary" onClick={()=>load().catch(e=>setError(message(e)))}>Reload question</button>}
     {!q && !error && <p role="status">Loading question…</p>}
-    {q && <>
+    {q && proctored && !proctoring.ready && <ProctoringGate proctoring={proctoring} onExit={()=>{releaseSessionMedia();navigate('/session/new');}}/>}
+    {q && (!proctored || proctoring.ready) && <>
+      {proctored && <ProctoringBar proctoring={proctoring}/>}
       <header className="rw-header">
         <div className="rw-progress">
           <div><strong>Question {round.number} of {round.limit}</strong><span>{round.phase==='BURST'?'Calibration':'Adaptive'}</span></div>
@@ -128,6 +160,9 @@ export function SessionTest() {
           </section>)}
         </section>
       </div>
+      {proctored && <ProctoringOverlay violation={proctoring.violation} strikes={proctoring.strikes}
+        onRecover={proctoring.recover}
+        onEnd={()=>{releaseSessionMedia();terminate(proctoring.violation?.reason??'STRIKE_LIMIT');}}/>}
     </>}
   </Layout>;
 }

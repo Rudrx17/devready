@@ -197,4 +197,25 @@ class AssessmentFlowTest {
         assertEquals("EXPIRED",request("sessions/"+id+"/next",null,200).get("status").asString());
         assertEquals(0,request("sessions/"+id+"/report",null,200).get("topics").size());
     }
+    @Test void proctoredSessionTerminatesWithoutUpdatingAbilities() throws Exception {
+        register();
+        long practice=request("sessions",Map.of("type","APTITUDE"),200).get("id").asLong();
+        request("sessions/"+practice+"/terminate",Map.of("reason","FULLSCREEN_EXIT"),409);
+        long id=request("sessions",Map.of("type","APTITUDE","proctored",true),200).get("id").asLong();
+        String path="sessions/"+id;
+        var page=request(path+"/next",null,200);
+        assertTrue(page.get("proctored").asBoolean());
+        request(path+"/events",Map.of("type","CAMERA_OFF","length",0),200);
+        request(path+"/events",Map.of("type","MIC_MUTED","length",0),200);
+        request(path+"/answers",Map.of("questionId",page.at("/question/id").asLong(),"option",0),200);
+        request(path+"/terminate",Map.of("reason","INVALID"),400);
+        var ended=request(path+"/terminate",Map.of("reason","FULLSCREEN_EXIT"),200);
+        assertEquals("TERMINATED",ended.get("status").asString());
+        assertTrue(request("abilities",null,200).isEmpty());
+        var report=request(path+"/report",null,200);
+        assertTrue(report.at("/session/proctored").asBoolean());
+        assertEquals("TERMINATED",report.at("/session/status").asString());
+        assertEquals("FULLSCREEN_EXIT",report.at("/session/termination_reason").asString());
+        assertEquals(1,report.get("answers").size());
+    }
 }
