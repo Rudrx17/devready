@@ -11,3 +11,23 @@
 .overview-history-score {margin-left:auto;font-variant-numeric:tabular-nums}
 .dr-history-row .overview-history-score+span {margin-left:0}
 @media(max-width:600px){.overview-stats dt {font-size:12px}.dr-history-row .overview-history-score {display:none}}
+.dash-momentum {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dash-momentum-card {display:flex;align-items:flex-start;gap:14px;padding:18px 20px;background:white;border:1px solid var(--line);border-radius:16px}
+.dash-momentum-icon {display:grid;place-items:center;width:42px;height:42px;border-radius:12px;flex:none}
+.dash-momentum-icon.streak {background:#fff1df;color:#b45309}
+.dash-momentum-icon.goal {background:#e5eee7;color:#25604e}
+.dash-momentum-card small {font-size:13px;color:var(--muted)}
+.dash-momentum-card strong {display:block;font-size:24px;font-weight:760;letter-spacing:-.04em;margin:2px 0 4px}
+.dash-momentum-card p {font-size:13px;color:var(--muted)}
+.dash-goal-body {flex:1;min-width:0}
+.dash-goal-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dash-goal-head label {font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.dash-goal-head select {border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:white;color:var(--ink)}
+.dash-history-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.dash-history-head .dr-section-title {margin:0}
+.dash-search {display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--muted)}
+.dash-search input {border:0;outline:none;font-size:13px;color:var(--ink);width:170px}
+.dash-filters {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.dash-pill {padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:white;color:var(--muted);font-size:13px;font-weight:600}
+.dash-pill.active {background:#29263f;color:white;border-color:#29263f}
+@media(max-width:700px){.dash-momentum {grid-template-columns:1fr}}

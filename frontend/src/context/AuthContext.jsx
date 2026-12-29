@@ -29,7 +29,7 @@ export function AuthProvider({children}) {
     localStorage.removeItem('devready_token');
     setUser(null);
   }
-  return <AuthContext.Provider value={{user,loading,isAuthenticated:!!user,logout,
+  return <AuthContext.Provider value={{user,loading,isAuthenticated:!!user,logout,updateUser:setUser,
     login:(email,password)=>authenticate('/auth/login',{email,password}),
     register:body=>authenticate('/auth/register',body)}}>{children}</AuthContext.Provider>;
 }

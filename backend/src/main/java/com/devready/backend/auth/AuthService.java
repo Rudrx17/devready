@@ -2,8 +2,11 @@
 package com.devready.backend.auth;
 
 import com.devready.backend.auth.AuthDtos.AuthResponse;
+import com.devready.backend.auth.AuthDtos.ChangePasswordRequest;
 import com.devready.backend.auth.AuthDtos.LoginRequest;
 import com.devready.backend.auth.AuthDtos.RegisterRequest;
+import com.devready.backend.auth.AuthDtos.UpdateProfileRequest;
+import com.devready.backend.auth.AuthDtos.UserResponse;
 import com.devready.backend.common.ApiException;
 
 import java.util.Locale;
@@ -107,6 +110,33 @@ public class AuthService {
                 """, user.getId());
 
         return tokenFor(user);
+    }
+
+    @Transactional
+    public UserResponse updateProfile(Long userId, UpdateProfileRequest req) {
+        String name = req.fullName().trim();
+        if (name.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Full name cannot be blank");
+        }
+        User user = users.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Account no longer exists"));
+        Short year = req.yearOfStudy() == null ? null : req.yearOfStudy().shortValue();
+        user.updateProfile(name, year);
+        return UserResponse.from(users.saveAndFlush(user));
+    }
+
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordRequest req) {
+        User user = users.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Account no longer exists"));
+        if (!encoder.matches(req.currentPassword(), user.getPasswordHash())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+        }
+        if (req.currentPassword().equals(req.newPassword())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "New password must be different from the current password");
+        }
+        user.changePassword(encoder.encode(req.newPassword()));
+        users.saveAndFlush(user);
     }
 
     private AuthResponse tokenFor(User user) {
