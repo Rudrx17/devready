@@ -26,6 +26,7 @@ const sampleReport = {
   answers: [
     {
       submission_id: 50,
+      question_id: 101,
       skill: 'Percentages',
       seq: 1,
       phase: 'BURST',
@@ -74,7 +75,10 @@ describe('SessionReport', () => {
 
   it('renders summary, recommendation, and filters answer review to missed questions', async () => {
     const user = userEvent.setup();
-    mockGet.mockResolvedValueOnce({ data: sampleReport });
+    mockGet.mockImplementation((path) => {
+      if (path === '/bookmarks') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: sampleReport });
+    });
 
     render(
       <MemoryRouter initialEntries={['/session/9/report']}>
@@ -97,20 +101,23 @@ describe('SessionReport', () => {
   });
 
   it('shows proctored termination banner and readable integrity labels', async () => {
-    mockGet.mockResolvedValueOnce({
-      data: {
-        ...sampleReport,
-        session: {
-          ...sampleReport.session,
-          status: 'TERMINATED',
-          proctored: true,
-          termination_reason: 'FULLSCREEN_EXIT',
+    mockGet.mockImplementation((path) => {
+      if (path === '/bookmarks') return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: {
+          ...sampleReport,
+          session: {
+            ...sampleReport.session,
+            status: 'TERMINATED',
+            proctored: true,
+            termination_reason: 'FULLSCREEN_EXIT',
+          },
+          integrity: [
+            { type: 'CAMERA_OFF', severity: 'REVIEW', count: 1 },
+            { type: 'PROCTORING_TERMINATED', severity: 'HIGH', count: 1 },
+          ],
         },
-        integrity: [
-          { type: 'CAMERA_OFF', severity: 'REVIEW', count: 1 },
-          { type: 'PROCTORING_TERMINATED', severity: 'HIGH', count: 1 },
-        ],
-      },
+      });
     });
 
     render(
@@ -131,22 +138,25 @@ describe('SessionReport', () => {
   it('prints report and displays saved source code for coding rounds', async () => {
     const user = userEvent.setup();
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
-    mockGet.mockResolvedValueOnce({
-      data: {
-        ...sampleReport,
-        session: { ...sampleReport.session, type: 'CODING', proctored: false },
-        answers: [{
-          ...sampleReport.answers[0],
-          skill: null,
-          title: 'Sum of array',
-          topic: 'Arrays',
-          language: 'python',
-          source_code: 'print(sum(map(int, input().split())))',
-          passed_tests: 7,
-          total_tests: 7,
-          is_correct: true,
-        }],
-      },
+    mockGet.mockImplementation((path) => {
+      if (path === '/bookmarks') return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: {
+          ...sampleReport,
+          session: { ...sampleReport.session, type: 'CODING', proctored: false },
+          answers: [{
+            ...sampleReport.answers[0],
+            skill: null,
+            title: 'Sum of array',
+            topic: 'Arrays',
+            language: 'python',
+            source_code: 'print(sum(map(int, input().split())))',
+            passed_tests: 7,
+            total_tests: 7,
+            is_correct: true,
+          }],
+        },
+      });
     });
 
     render(

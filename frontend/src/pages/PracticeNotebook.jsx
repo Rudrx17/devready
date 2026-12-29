@@ -1,7 +1,7 @@
 import './notebook.css';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, Check, RotateCcw } from 'lucide-react';
+import { ArrowRight, BookOpen, Bookmark, Check, RotateCcw, Trash2 } from 'lucide-react';
 import api from '../api/client';
 import { Layout, Card, ErrorText, button, message, useData } from '../components/RoundLayout';
 
@@ -10,28 +10,69 @@ export function PracticeNotebook() {
   return id ? <Entry key={id} id={id}/> : <Index/>;
 }
 
+function BookmarksTab() {
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    api.get('/bookmarks').then((r) => { if (active) setItems(r.data); }).catch((e) => { if (active) setError(message(e)); });
+    return () => { active = false; };
+  }, []);
+  async function remove(questionId) {
+    setError('');
+    try {
+      await api.delete('/bookmarks/' + questionId);
+      setItems((prev) => prev.filter((b) => b.question_id !== questionId));
+    } catch (e) { setError(message(e)); }
+  }
+  return <>
+    <ErrorText>{error}</ErrorText>
+    {!items && !error && <p role="status">Loading saved bookmarks…</p>}
+    {items?.length === 0 && <Card><Bookmark/><h2>No bookmarks yet</h2>
+      <p>Open any finished round report and click Bookmark &amp; note on a question to save it here for revision.</p>
+      <Link className={button} to="/dashboard">View session history</Link></Card>}
+    {items?.length > 0 && <div className="nb-grid">{items.map((b) =>
+      <article className="nb-entry" key={b.question_id}>
+        <div className="nb-meta"><span><Bookmark size={15}/> {b.topic}</span><small>{b.type} · Band {b.band}</small></div>
+        <h3>{b.title !== b.topic ? b.title : b.statement}</h3>
+        {b.title !== b.topic && <p style={{fontSize:14,color:'var(--muted)'}}>{b.statement}</p>}
+        {b.note && <p className="nb-solution">{b.note}</p>}
+        <div className="nb-footer"><small>{b.updated_at ? new Date(b.updated_at).toLocaleDateString() : 'Saved'}</small>
+          <button type="button" className="bm-remove" onClick={() => remove(b.question_id)}><Trash2 size={14}/> Remove</button></div>
+      </article>)}</div>}
+  </>;
+}
+
 function Index() {
   const {data,error}=useData('/practice');
-  return <Layout title="Practice notebook"><ErrorText>{error}</ErrorText>
-    {!data && !error && <p role="status">Loading notebook…</p>}
-    {data?.length===0 && <Card><BookOpen/><h2>Build your notebook</h2>
-      <p>Missed percentages, work rates and queue positions questions appear here after you finish an aptitude round.</p>
-      <Link className={button} to="/session/new?track=aptitude">Choose a round</Link></Card>}
-    {data?.length>0 && <div className="nb-shelf">
-      {['In progress', 'Saved questions'].map(group => {
-        const entries = data.filter(e => Boolean(e.pending) === (group === 'In progress'));
-        if (!entries.length) return null;
-        return <section key={group}><h2 className="nb-group">{group} <small>{entries.length}</small></h2>
-          <div className="nb-grid">{entries.map(e =>
-            <Link className="nb-entry" key={e.id} to={'/notebook/'+e.id}>
-              <div className="nb-meta"><span><BookOpen size={15}/> {e.skill}</span><small>Round #{e.session_id}</small></div>
-              <h3>{e.statement}</h3>
-              <div className="nb-footer"><small>{e.completed} {e.completed===1?'attempt':'attempts'} completed</small>
-                <strong>{e.pending?'Resume':'Review'} <ArrowRight size={15}/></strong></div>
-            </Link>)}</div>
-        </section>;
-      })}
-    </div>}
+  const [tab,setTab]=useState('practice');
+  return <Layout title="Practice notebook">
+    <div className="nb-tabs" role="tablist" aria-label="Notebook views">
+      <button type="button" role="tab" aria-selected={tab==='practice'} className={'nb-tab'+(tab==='practice'?' active':'')} onClick={()=>setTab('practice')}><BookOpen size={15}/> Follow-up practice</button>
+      <button type="button" role="tab" aria-selected={tab==='bookmarks'} className={'nb-tab'+(tab==='bookmarks'?' active':'')} onClick={()=>setTab('bookmarks')}><Bookmark size={15}/> Saved bookmarks</button>
+    </div>
+    {tab==='bookmarks' ? <BookmarksTab/> : <>
+      <ErrorText>{error}</ErrorText>
+      {!data && !error && <p role="status">Loading notebook…</p>}
+      {data?.length===0 && <Card><BookOpen/><h2>Build your notebook</h2>
+        <p>Missed quantitative, logical, and verbal reasoning questions appear here with worked solutions after you finish an aptitude round.</p>
+        <Link className={button} to="/session/new?track=aptitude">Choose a round</Link></Card>}
+      {data?.length>0 && <div className="nb-shelf">
+        {['In progress', 'Saved questions'].map(group => {
+          const entries = data.filter(e => Boolean(e.pending) === (group === 'In progress'));
+          if (!entries.length) return null;
+          return <section key={group}><h2 className="nb-group">{group} <small>{entries.length}</small></h2>
+            <div className="nb-grid">{entries.map(e =>
+              <Link className="nb-entry" key={e.id} to={'/notebook/'+e.id}>
+                <div className="nb-meta"><span><BookOpen size={15}/> {e.skill}</span><small>Round #{e.session_id}</small></div>
+                <h3>{e.statement}</h3>
+                <div className="nb-footer"><small>{e.completed} {e.completed===1?'attempt':'attempts'} completed</small>
+                  <strong>{e.pending?'Resume':'Review'} <ArrowRight size={15}/></strong></div>
+              </Link>)}</div>
+          </section>;
+        })}
+      </div>}
+    </>}
   </Layout>;
 }
 

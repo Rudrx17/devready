@@ -1,8 +1,10 @@
 import './report-recommendation.css';
 import './proctoring.css';
 import { LevelChart } from '../components/LevelChart';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import api from '../api/client';
+import { BookmarkControl } from '../components/BookmarkControl';
 import { Activity, AlertTriangle, ArrowLeft, Check, ChevronRight, Clock3, Copy, Printer, ShieldCheck, Target, X } from 'lucide-react';
 import { Layout, Card, ErrorText, useData } from '../components/RoundLayout';
 import { EVENT_LABELS } from '../hooks/useProctoring';
@@ -46,6 +48,17 @@ function Report({ r }) {
   const [selected, select] = useState(0);
   const [filter,setFilter] = useState('All answers');
   const [copiedSeq,setCopiedSeq] = useState(null);
+  const [bookmarks,setBookmarks] = useState({});
+  useEffect(()=>{
+    let active=true;
+    api.get('/bookmarks').then(res=>{
+      if(!active || !Array.isArray(res.data)) return;
+      const map={};
+      res.data.forEach(b=>{map[b.question_id]=b;});
+      setBookmarks(map);
+    }).catch(()=>{});
+    return ()=>{active=false;};
+  },[]);
   const answers=r.answers, total=answers.length, correct=answers.filter(a=>a.is_correct).length;
   const coding=r.session.type==='CODING';
   const topics=[...r.topics].sort((a,b)=>a.solved/a.attempts-b.solved/b.attempts || b.attempts-a.attempts);
@@ -81,6 +94,9 @@ function Report({ r }) {
         <p>{a.statement}</p>{a.chosen_option!=null && <p>Your answer: <strong>{a.chosen_option}</strong></p>}
         {!a.is_correct && a.skill && <div className="an-advice"><strong>Worked explanation</strong><p>{a.worked_solution}</p>
           <Link className="an-back" to={'/notebook/'+a.submission_id}>Practise {a.skill.toLowerCase()} →</Link></div>}
+        {a.question_id!=null && <BookmarkControl questionId={a.question_id} saved={bookmarks[a.question_id]}
+          onSaved={item=>setBookmarks(prev=>({...prev,[item.question_id]:item}))}
+          onRemoved={qid=>setBookmarks(prev=>{const next={...prev};delete next[qid];return next;})}/>}
         <p>{a.phase==='BURST'?'Calibration':'Adaptive'} answer · Level {a.level_before.toFixed(2)} → {a.level_after.toFixed(2)}.
         {coding && ' Hidden checks: '+a.passed_tests+' / '+a.total_tests+'. Sample runs: '+a.run_count+'.'}</p>
         {coding && a.source_code && <div className="report-code-box">
