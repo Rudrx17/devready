@@ -51,4 +51,13 @@ public class User {
     public String getRole() { return role; }
     public Short getYearOfStudy() { return yearOfStudy; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public void updateProfile(String fullName, Short yearOfStudy) {
+        this.fullName = fullName;
+        this.yearOfStudy = yearOfStudy;
+    }
+
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
 }
