@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../api/client';
 import { BookmarkControl } from '../components/BookmarkControl';
-import { Activity, AlertTriangle, ArrowLeft, Check, ChevronRight, Clock3, ShieldCheck, Target, X } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, Check, ChevronRight, Clock3, Copy, Printer, ShieldCheck, Target, X } from 'lucide-react';
 import { Layout, Card, ErrorText, useData } from '../components/RoundLayout';
 import { EVENT_LABELS } from '../hooks/useProctoring';
 import '../components/analysis.css';
@@ -47,6 +47,7 @@ function Recommendation({ report }) {
 function Report({ r }) {
   const [selected, select] = useState(0);
   const [filter,setFilter] = useState('All answers');
+  const [copiedSeq,setCopiedSeq] = useState(null);
   const [bookmarks,setBookmarks] = useState({});
   useEffect(()=>{
     let active=true;
@@ -69,6 +70,7 @@ function Report({ r }) {
       <p>{total?correct+' correct out of '+total+' submitted answers.':'Start another round to collect performance evidence.'}</p></div>
       <div className="an-summary-stat"><Clock3 size={19}/> <strong>{meanTime(answers)}</strong><span>Average answer time</span></div>
       <div className="an-summary-stat"><Activity size={19}/> <strong>{r.session.phase==='LIVE'?Number(r.session.level).toFixed(2):'—'}</strong><span>{r.session.phase==='LIVE'?'Final adaptive level':'Calibration unfinished'}</span></div>
+      <div className="report-print-wrap no-print"><button type="button" className="report-print-btn" onClick={()=>window.print()}><Printer size={16}/> Download / Print PDF</button></div>
     </div>
     {r.session.status==='TERMINATED' && <div className="pc-terminated" role="alert"><AlertTriangle size={20}/><div><strong>Round terminated by proctoring rule</strong><p>Reason: {EVENT_LABELS[r.session.termination_reason] ?? r.session.termination_reason ?? 'Rule violation'}. Submitted answers are shown below, and this attempt did not update your topic level estimates.</p></div></div>}
     <Recommendation report={r}/>
@@ -96,7 +98,13 @@ function Report({ r }) {
           onSaved={item=>setBookmarks(prev=>({...prev,[item.question_id]:item}))}
           onRemoved={qid=>setBookmarks(prev=>{const next={...prev};delete next[qid];return next;})}/>}
         <p>{a.phase==='BURST'?'Calibration':'Adaptive'} answer · Level {a.level_before.toFixed(2)} → {a.level_after.toFixed(2)}.
-        {coding && ' Hidden checks: '+a.passed_tests+' / '+a.total_tests+'. Sample runs: '+a.run_count+'.'}</p></details>)}</section>}
+        {coding && ' Hidden checks: '+a.passed_tests+' / '+a.total_tests+'. Sample runs: '+a.run_count+'.'}</p>
+        {coding && a.source_code && <div className="report-code-box">
+          <div className="report-code-head"><strong>Submitted code ({a.language || 'code'})</strong>
+            <button type="button" className="dr-secondary no-print" onClick={()=>{navigator.clipboard?.writeText(a.source_code).catch(()=>{});setCopiedSeq(a.seq);setTimeout(()=>setCopiedSeq(null),2000);}}><Copy size={13}/> {copiedSeq===a.seq?'Copied':'Copy code'}</button>
+          </div>
+          <pre className="report-code"><code>{a.source_code}</code></pre>
+        </div>}</details>)}</section>}
     <Card><details><summary>Score history ({r.events.length})</summary>{r.events.map((e,i)=><p key={i}>{e.name && e.name+' · '}{e.note}</p>)}</details>
     <details><summary>Integrity summary</summary><p>{r.session.proctored?'Proctored rules were enforced during this round. Only status events were logged — no video or audio was recorded or uploaded.':'Monitoring is a deterrent, not proof.'}</p>{!r.integrity.length && <p>No events recorded.</p>}{r.integrity.map(e=><p key={e.type+e.severity}>{EVENT_LABELS[e.type] ?? e.type} · {e.severity} · {e.count}</p>)}</details></Card>
   </>;
@@ -104,5 +112,5 @@ function Report({ r }) {
 export function SessionReport() {
   const {id}=useParams(),{data,error}=useData('/sessions/'+id+'/report');
   return <Layout title="Session analysis"><ErrorText>{error}</ErrorText>{!data && !error && <p role="status">Loading your report…</p>}
-    {data && <Report r={data} key={id}/>}<Link to="/dashboard" className="an-back"><ArrowLeft size={16}/> Back to dashboard</Link></Layout>;
+    {data && <Report r={data} key={id}/>}<Link to="/dashboard" className="an-back no-print"><ArrowLeft size={16}/> Back to dashboard</Link></Layout>;
 }

@@ -139,13 +139,19 @@ class AssessmentFlowTest {
         doAnswer(inv->{int n=((java.util.List<?>)inv.getArgument(2)).size();return new Judge0Client.Result(n,n,3,"Accepted");})
                 .when(judge).evaluate(anyString(),anyString(),anyList(),anyBoolean());
         long session=Long.parseLong(path.substring(9));
+        when(judge.runCustom(anyString(),anyString(),anyString()))
+                .thenReturn(new Judge0Client.SampleOutput("Accepted","99\n","",""));
+        assertEquals("99\n",request("code/run-custom",Map.of("sessionId",session,"questionId",id,"source","print(99)","language","python","stdin",""),200).get("stdout").asString());
         assertEquals(2,request("code/run",Map.of("sessionId",session,"questionId",id,"source","print(0)","language","python"),200).get("total").asInt());
         for(int i=0;i<6;i++) {
             var question=request(path+"/next",null,200).get("question");
             var result=request(path+"/answers",Map.of("questionId",question.get("id").asLong(),"source","print(0)","language","python"),200);
             assertTrue(result.get("total").asInt()>=5);
         }
-        assertTrue(request(path+"/report",null,200).get("topics").size()>0);
+        var codingReport=request(path+"/report",null,200);
+        assertTrue(codingReport.get("topics").size()>0);
+        assertEquals("print(0)",codingReport.at("/answers/0/source_code").asString());
+        assertEquals("python",codingReport.at("/answers/0/language").asString());
     }
     @Test void cachedExternalRatingShortensCodingCalibrationAndDisconnectRestoresColdStart() throws Exception {
         register();

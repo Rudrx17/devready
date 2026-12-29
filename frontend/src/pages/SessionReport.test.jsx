@@ -134,4 +134,43 @@ describe('SessionReport', () => {
     expect(screen.getByText(/Camera turned off · REVIEW · 1/i)).toBeInTheDocument();
     expect(screen.getByText(/Round ended by proctoring rule · HIGH · 1/i)).toBeInTheDocument();
   });
+
+  it('prints report and displays saved source code for coding rounds', async () => {
+    const user = userEvent.setup();
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    mockGet.mockImplementation((path) => {
+      if (path === '/bookmarks') return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: {
+          ...sampleReport,
+          session: { ...sampleReport.session, type: 'CODING', proctored: false },
+          answers: [{
+            ...sampleReport.answers[0],
+            skill: null,
+            title: 'Sum of array',
+            topic: 'Arrays',
+            language: 'python',
+            source_code: 'print(sum(map(int, input().split())))',
+            passed_tests: 7,
+            total_tests: 7,
+            is_correct: true,
+          }],
+        },
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/session/15/report']}>
+        <Routes>
+          <Route path="/session/:id/report" element={<SessionReport />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /Download \/ Print PDF/i }));
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Submitted code (python)')).toBeInTheDocument();
+    expect(screen.getByText('print(sum(map(int, input().split())))')).toBeInTheDocument();
+    printSpy.mockRestore();
+  });
 });

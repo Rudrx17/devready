@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import api from '../api/client';
 import { ResumeSkills } from '../components/ResumeSkills';
+import { AccountSettings } from '../components/AccountSettings';
 import { Layout, Card, useData, ErrorText, field, button, message } from '../components/RoundLayout';
 import './profile.css';
 
@@ -56,6 +57,7 @@ export function Profile() {
           {savedLevel && <button disabled={busy} className="dr-secondary" onClick={()=>change(async()=>{await api.delete('/profiles/SELF');setLevel(null);},'Saved level removed.')}>Remove saved level</button>}</div>
       </Card>
       <ResumeSkills/>
+      <AccountSettings/>
     </div><Card><h2>Connected profiles</h2>
       {external?.map(a=><div className="pf-account" key={a.provider}>
         <strong>{providers[a.provider]??a.provider}</strong><span>{a.handle}</span>

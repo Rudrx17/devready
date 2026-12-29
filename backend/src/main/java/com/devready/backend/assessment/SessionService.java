@@ -91,6 +91,17 @@ public class SessionService {
         q.put("samples",db.queryForList("SELECT stdin,expected_output FROM test_cases WHERE question_id=? AND is_sample ORDER BY id",q.get("id")));
         return Map.of("status",s.status,"type",s.type,"phase",s.phase,"proctored",s.proctored,"deadline",s.deadline,"serverTime",Instant.now(),"question",q,"number",answered+1,"limit",s.limit());
     }
+    public Object runCustom(long user,long id,long questionId,String language,String source,String stdin) {
+        var s=lock(user,id);
+        if (!s.status.equals("IN_PROGRESS") || s.expired()) throw new ApiException(CONFLICT,"Session closed. Open your report.");
+        if (!s.coding()) throw new ApiException(BAD_REQUEST,"Custom input runs are only available in coding rounds.");
+        var active=db.queryForList("""
+                SELECT sq.id FROM session_questions sq
+                WHERE sq.session_id=? AND sq.question_id=? AND sq.answered_at IS NULL
+                """,Long.class,id,questionId);
+        if (active.isEmpty()) throw new ApiException(CONFLICT,"Question has changed. Refresh the round.");
+        return judge.runCustom(language,source,stdin);
+    }
     public Object evaluate(long user,long id,SessionController.Answer body,boolean sample) {
         var s=lock(user,id);
         if (!s.status.equals("IN_PROGRESS") || s.expired()) throw new ApiException(CONFLICT,"Session closed. Open your report.");
@@ -131,9 +142,9 @@ public class SessionService {
         boolean correct=result.passed()==result.total();
         double signal=s.coding()?process.signal(result.passed(),result.total()):(correct?1:-1);
         long submission=db.queryForObject("""
-                INSERT INTO submissions(session_question_id,language,selected_option,passed_tests,total_tests,is_correct,signal,judge_status,
-                time_taken_ms,run_count,compile_errors,tle_count,first_run_ms,efficiency) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id
-                """,Long.class,sq,body.language(),body.option(),result.passed(),result.total(),correct,signal,result.description(),
+                INSERT INTO submissions(session_question_id,language,source_code,selected_option,passed_tests,total_tests,is_correct,signal,judge_status,
+                time_taken_ms,run_count,compile_errors,tle_count,first_run_ms,efficiency) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id
+                """,Long.class,sq,body.language(),s.coding()?body.source():null,body.option(),result.passed(),result.total(),correct,signal,result.description(),
                 elapsed,process.runs(),process.errors(),runs.get("tles"),runs.get("first"),s.coding()?process.efficiency():1);
         db.update("UPDATE session_questions SET answered_at=clock_timestamp() WHERE id=?",sq);
         int seq=(int)q.get("seq");

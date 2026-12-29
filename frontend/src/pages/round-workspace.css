@@ -41,3 +41,11 @@
 .rw-output h3 {font-weight:700}
 .rw-output dt {margin-top:10px;color:var(--muted);font-size:13px}
 .rw-output pre {margin-top:3px;padding:8px;background:#f4f3f7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:12rem;overflow:auto}
+.rw-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.rw-font-controls {display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.rw-tool-btn {display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:white;font-size:13px;font-weight:600;color:var(--ink)}
+.rw-tool-btn:hover:not(:disabled) {background:#f2eefe;border-color:#b8aaeb}
+.rw-tool-btn:disabled {opacity:.45;cursor:not-allowed}
+.rw-custom-input {margin-top:14px;padding:12px;background:#f7f6fa;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px}
+.rw-custom-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:650}
+.rw-custom-input textarea {font-family:"JetBrains Mono",monospace;font-size:13px;margin-top:0}
