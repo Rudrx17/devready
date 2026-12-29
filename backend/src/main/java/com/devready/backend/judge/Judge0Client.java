@@ -78,6 +78,35 @@ public class Judge0Client {
         } catch (Exception e) { throw unavailable(); }
         return new Result(passed,cases.size(),firstFailure,description,List.copyOf(outputs));
     }
+    public SampleOutput runCustom(String language, String source, String stdin) {
+        if (language == null || !languages.containsKey(language) || source == null || source.isBlank() || source.length()>64000)
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Choose a supported language and supply 1 to 64000 characters of code.");
+        String input = stdin == null ? "" : stdin;
+        if (input.length() > 16000)
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Custom input must be 16000 characters or fewer.");
+        if (base.isBlank()) throw unavailable();
+        try {
+            var payload=Map.of("language_id",languages.get(language),"source_code",source,
+                    "stdin",input,"cpu_time_limit",2);
+            var id=exchange("/submissions",json.writeValueAsString(payload)).path("token").asString("");
+            if (!id.matches("[a-zA-Z0-9-]{1,100}")) throw unavailable();
+            long until=System.nanoTime()+Duration.ofSeconds(20).toNanos();
+            JsonNode submission, status;
+            do {
+                submission=exchange("/submissions/"+id+"?base64_encoded=true&fields=status,stdout,stderr,compile_output",null);
+                status=submission.path("status");
+                if (status.path("id").asInt()>2) break;
+                Thread.sleep(250);
+            } while (System.nanoTime()<until);
+            int code=status.path("id").asInt();
+            if (code<3 || code>12) throw unavailable();
+            return new SampleOutput(status.path("description").asString("Unknown"),
+                    output(submission, "stdout"), output(submission, "stderr"), output(submission, "compile_output"));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw unavailable();
+        } catch (Exception e) { throw unavailable(); }
+    }
     private static String output(JsonNode submission, String field) {
         var value = submission.path(field);
         if (!value.isString()) return "";

@@ -82,7 +82,8 @@ public class ReportService {
                        t.name AS topic,q.title,q.statement,q.options->>(a.selected_option::int) AS chosen_option,
                        CASE WHEN NOT a.is_correct THEN q.worked_solution END AS worked_solution,
                        q.band,a.is_correct,a.time_taken_ms,a.run_count,
-                       a.compile_errors,a.tle_count,a.first_run_ms,a.passed_tests,a.total_tests,a.judge_status
+                       a.compile_errors,a.tle_count,a.first_run_ms,a.passed_tests,a.total_tests,a.judge_status,
+                       a.language,a.source_code
                 FROM session_questions sq JOIN submissions a ON a.session_question_id=sq.id
                 JOIN sessions ss ON sq.session_id=ss.id JOIN questions q ON sq.question_id=q.id
                 JOIN topics t ON t.id=q.topic_id WHERE sq.session_id=? ORDER BY sq.seq

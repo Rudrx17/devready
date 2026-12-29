@@ -17,7 +17,19 @@
 .report-rec .dr-button:hover { background: #1b402c; }
 .report-topic-notes { color: var(--muted); font-size: 14px; }
 .an-row[id] { scroll-margin-top: 90px; }
+.report-print-wrap { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.report-print-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 9px; background: rgba(255,255,255,0.14); color: white; border: 1px solid rgba(255,255,255,0.28); font-size: 13px; font-weight: 650; }
+.report-print-btn:hover { background: rgba(255,255,255,0.24); }
+.report-code-box { margin: 10px 0 6px 40px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.report-code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: #f3f1f8; font-size: 13px; }
+.report-code { margin: 0; padding: 12px; background: #1e1e2e; color: #ecebf5; font-family: "JetBrains Mono", monospace; font-size: 13px; overflow-x: auto; white-space: pre; }
 @media (max-width: 700px) {
   .report-rec { grid-template-columns: 1fr; }
   .report-rec .dr-button { width: 100%; }
+  .report-code-box { margin-left: 0; }
+}
+@media print {
+  .dr-nav, .shell-skip, .no-print { display: none !important; }
+  body, #root > div, .dr-layout { background: white !important; padding: 0 !important; max-width: none !important; }
+  .an-summary, .report-rec, .an-panel, .dr-card { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
